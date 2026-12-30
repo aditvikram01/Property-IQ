@@ -2,6 +2,8 @@
 // comparison. Percentages of property value. `slabs` = [value up to, rate] pairs,
 // where the rate applies to the whole value. Sources are in lib/ragDatabase.js.
 
+import { RAG_DB } from "../../lib/ragDatabase.js";
+
 const flat = (rate) => ({ male: rate, female: rate, joint: rate });
 const TOP = Infinity;
 
@@ -39,9 +41,20 @@ const rent = {
 
 // A gift to someone outside the family is charged like a sale. Family gifts are cheaper
 // but the rules differ by state, so they are described in words, not calculated.
-export const STAMP_DUTY = Object.fromEntries(Object.keys(sale).map((state) => [state, {
-  "Sale Deed (Property Purchase)": sale[state], "Rent Agreement": rent[state], "Gift Deed": sale[state],
-}]));
+// The daily refresh reports rate changes in the database; the numbers above are edited by hand.
+const noticeFrom = (stored, state) => (stored[state]?.recent_changes || []).map((c) => `These rates may be out of date. A change was reported: ${c.change}`).join(" ");
+export const dutyNotice = (state) => noticeFrom(RAG_DB.stamp_duty, state);
+
+export function stampDutyWith(stored) {
+  return Object.fromEntries(Object.keys(sale).map((state) => {
+    const notice = noticeFrom(stored, state);
+    const withNotice = (areas) => (notice ? Object.fromEntries(Object.entries(areas).map(([k, e]) => [k, { ...e, notes: `${notice} ${e.notes}` }])) : areas);
+    return [state, {
+      "Sale Deed (Property Purchase)": withNotice(sale[state]), "Rent Agreement": withNotice(rent[state]), "Gift Deed": withNotice(sale[state]),
+    }];
+  }));
+}
+export const STAMP_DUTY = stampDutyWith(RAG_DB.stamp_duty);
 
 /** The duty percentage for a buyer ("male" | "female" | "joint") at this value. */
 export function dutyRate(entry, buyer, value) {

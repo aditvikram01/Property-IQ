@@ -10,7 +10,7 @@
 // only. Rates come from src/data/stampDuty.js.
 
 import { useState, useCallback } from 'react';
-import { STAMP_DUTY, CONCESSIONS, dutyRate, quoteDuty } from '../data/stampDuty.js';
+import { STAMP_DUTY, CONCESSIONS, dutyNotice, dutyRate, quoteDuty } from '../data/stampDuty.js';
 
 /* ---------------------------------------------------------------- tokens */
 
@@ -332,7 +332,7 @@ export default function CompareCosts({ onNavigate }) {
                     );
                   })}
                 </div>
-                <div style={{ fontSize: 12, lineHeight: 1.55, color: INK_60, marginTop: 12, borderTop: `1px solid ${RULE_2}`, paddingTop: 11 }}>{d.note}</div>
+                <div style={{ fontSize: 12, lineHeight: 1.55, color: INK_60, marginTop: 12, borderTop: `1px solid ${RULE_2}`, paddingTop: 11 }}>{dutyNotice(d.name)} {d.note}</div>
               </div>
             );
           })}

@@ -99,15 +99,15 @@ It's deployed on **Vercel** (connected to GitHub — every push to `main` redepl
 
 A GitHub Action (`refresh-db.yml`) runs daily and publishes to `main` **without human review**:
 
-1. Searches India Kanoon for recent land and property judgments (phrases are in `TOPICS` in `scripts/refresh-db.mjs`), using each state's High Court plus the Supreme Court and central laws, and scans a few legal news pages.
+1. Searches India Kanoon for recent judgments on land, renting, flats, protected land, stamp duty and ownership (phrases are in `TOPICS` in `scripts/refresh-db.mjs`), using each state's High Court plus the Supreme Court and central laws, and scans a few legal news pages.
 2. Drops anything already judged. If nothing is new, it stops without calling the AI.
-3. One AI call compares the new material with all stored rules and proposes add, modify or remove.
+3. The AI compares the new material with the stored state rules, national laws and duty rates, and proposes add, modify, remove or duty. National laws can be modified but not removed.
 4. Each proposal must pass the checks in `lib/legalUpdates.js` and a second AI check against the source.
 5. Accepted changes are committed and the site redeploys. Old versions are kept in `archived_rules`.
 
 It needs these GitHub **repository secrets**: `INDIAN_KANOON_TOKEN`, plus at least one of `OPENAI_API_KEYS`, `GEMINI_API_KEYS` or `GROQ_API_KEYS`. Vercel's variables are separate and aren't shared with it.
 
-To undo a change, revert its commit. The offline rule engine (`src/lib/eligibilityReport.js`) and stamp duty rates are not updated by this job.
+To undo a change, revert its commit. The offline rule engine (`src/lib/eligibilityReport.js`) is not updated by this job. Stamp duty numbers (`src/data/stampDuty.js`) are not rewritten either: a reported change shows a notice beside the rates and a warning on the workflow run, and someone then edits the numbers.
 
 ---
 
