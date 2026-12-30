@@ -98,8 +98,10 @@ function verdictHeadline(code, level, form) {
   const ps = form.propertyState;
   switch (code) {
     case "HP118":
+      if (level !== "CRITICAL") return "This land may be off limits to you. Confirm whether it is inside municipal limits first, because outsiders and non-farmers generally cannot buy farmland outside them.";
       return `You probably cannot complete this purchase as planned. ${ps} blocks the sale of agricultural land to non-agriculturists and outsiders — the only legal route, State Government permission, is slow and rarely granted for lifestyle use.`;
     case "MH63":
+      if (level !== "CRITICAL") return "This land may be off limits to you. Confirm whether it is inside municipal limits first, because non-farmers generally cannot buy farmland outside them.";
       return `This purchase is on hold. ${ps} bars non-farmers from buying agricultural land outside municipal limits until you prove agriculturist status or the land is lawfully converted.`;
     case "FEMA":
       return "As an NRI / OCI you cannot buy agricultural land in India. Residential and commercial property is fine — farmland, farmhouses and plantations need RBI permission that is almost never given.";
@@ -122,7 +124,11 @@ function buildLocalEligibilityReport(form) {
   const stateKey = toStateKey(form.propertyState);
   const buyerIsNri = form.buyerType === "NRI / OCI";
   const agri = isAgriProperty(form);
-  const outsideMunicipal = form.municipalStatus === "Outside municipal / rural limits";
+  // "Unsure" or blank must not read as safe: only a clear "within limits" does.
+  const outsideMunicipal = form.municipalStatus !== "Within municipal / notified limits";
+  const landLevel = form.municipalStatus === "Outside municipal / rural limits" ? "CRITICAL" : "HIGH";
+  // The farmland purchase bans cover sales, and leases over 5 years, not ordinary rentals.
+  const acquires = !isRentLike(form.txnType) || Number(form.leaseMonths) > 60;
   const isConverted = form.landUseStatus === "Converted to non-agricultural use";
   const isOutsider = form.residency === "Outsider (resident of another state)";
   const isFarmer = form.farmerStatus === "Yes";
@@ -142,7 +148,7 @@ function buildLocalEligibilityReport(form) {
     ));
   }
 
-  if (buyerIsNri && agri) {
+  if (buyerIsNri && agri && acquires) {
     risks.push(makeRisk(
       "CRITICAL",
       "NRI/OCI agricultural land purchase is blocked by FEMA",
@@ -156,9 +162,9 @@ function buildLocalEligibilityReport(form) {
     ));
   }
 
-  if (agri && stateKey === "HIMACHAL PRADESH" && (isOutsider || !isFarmer) && outsideMunicipal && !isConverted) {
+  if (agri && acquires && stateKey === "HIMACHAL PRADESH" && (isOutsider || !isFarmer) && outsideMunicipal && !isConverted) {
     risks.push(makeRisk(
-      "CRITICAL",
+      landLevel,
       "Section 118 permission is required before purchase",
       "HP restricts transfer of agricultural land to non-agriculturists and outsiders. Permission runs through the Deputy Commissioner and State Government, commonly takes 6-12 months, and carries a high rejection risk for lifestyle / weekend-retreat use.",
       "HP Tenancy and Land Reforms Act, 1972, Section 118",
@@ -170,9 +176,44 @@ function buildLocalEligibilityReport(form) {
     ));
   }
 
-  if (agri && stateKey === "MAHARASHTRA" && outsideMunicipal && !isConverted && !isFarmer) {
+  if (agri && acquires && stateKey === "HIMACHAL PRADESH" && isFarmer && !isOutsider && outsideMunicipal && !isConverted) {
     risks.push(makeRisk(
-      "CRITICAL",
+      "MEDIUM",
+      "You need to prove you are an agriculturist in Himachal Pradesh",
+      "As a recorded farmer you can usually buy without the special State permission, but only if your farming record is in Himachal Pradesh itself. Farmland in another state does not count. Get your revenue record and proof of cultivation ready before you pay.",
+      "HP Tenancy and Land Reforms Act, 1972, Sections 2 and 118",
+      { code: "HP118_PROOF", lawLink: "https://www.indiacode.nic.in/handle/123456789/5723" }
+    ));
+  }
+
+  if (agri && !isRentLike(form.txnType) && stateKey === "MAHARASHTRA" && isFarmer && outsideMunicipal && !isConverted) {
+    risks.push(makeRisk(
+      isOutsider ? "HIGH" : "MEDIUM",
+      "You need to prove your farmer status in Maharashtra",
+      isOutsider
+        ? "You told us you are a recorded farmer, but the usual proof is a Maharashtra 7/12 extract, which buyers from other states normally do not have. Confirm with the Tahsildar or an advocate that your proof will be accepted before you pay."
+        : "As a recorded farmer you can usually buy this land, but the Sub-Registrar will ask for proof. Keep your 7/12 extract and proof of cultivation ready.",
+      "Maharashtra Tenancy and Agricultural Lands Act, 1948, Sections 2 and 63",
+      { code: "MH63_PROOF", lawLink: "https://www.indiacode.nic.in/handle/123456789/19824" }
+    ));
+  }
+
+  if (form.throughGpa === "Yes" && !isRentLike(form.txnType)) {
+    risks.push(makeRisk(
+      "HIGH",
+      "A Power of Attorney does not make you the owner",
+      "Paying on a Power of Attorney alone does not transfer ownership to you. You need a registered sale deed. If someone is signing for the owner, check that the Power of Attorney is genuine, registered and still valid, and speak to the owner directly before you pay.",
+      "Suraj Lamp & Industries v. State of Haryana (Supreme Court, 2011)",
+      { code: "GPA", lawLink: "https://indiankanoon.org/search/?formInput=Suraj+Lamp+State+of+Haryana", options: [
+        { icon: "check", title: "Buy directly from the owner", desc: "Ask the owner to sign the sale deed in person at the Sub-Registrar's office." },
+        { icon: "doc", title: "Verify the Power of Attorney", desc: "Get a certified copy from the Sub-Registrar and confirm it has not been cancelled." },
+      ] }
+    ));
+  }
+
+  if (agri && !isRentLike(form.txnType) && stateKey === "MAHARASHTRA" && outsideMunicipal && !isConverted && !isFarmer) {
+    risks.push(makeRisk(
+      landLevel,
       "Maharashtra Section 63 agriculturist proof is missing",
       "Agricultural land outside municipal limits generally requires the buyer to prove agriculturist (farmer) status. A non-farmer buyer should not proceed until this proof is documented or the land is lawfully converted.",
       "Maharashtra Tenancy and Agricultural Lands Act, 1948, Section 63",
@@ -184,11 +225,11 @@ function buildLocalEligibilityReport(form) {
     ));
   }
 
-  if (form.txnType === "Rent Agreement" && form.leaseMonths && Number(form.leaseMonths) > 11) {
+  if (form.txnType === "Rent Agreement" && (stateKey === "MAHARASHTRA" || Number(form.leaseMonths) > 11)) {
     const level = stateKey === "MAHARASHTRA" ? "HIGH" : "MEDIUM";
     risks.push(makeRisk(
       level,
-      "Lease term triggers registration scrutiny",
+      stateKey === "MAHARASHTRA" ? "This rental agreement must be registered" : "Lease term triggers registration scrutiny",
       stateKey === "MAHARASHTRA"
         ? "Maharashtra leave and license agreements must be registered regardless of duration. Do not rely on the 11-month shortcut."
         : "Leases exceeding one year are compulsorily registrable. For 12 months or more, plan SRO registration and correct stamp duty.",
@@ -345,6 +386,8 @@ export function toEligibilityForm(w) {
     sellerRelation: w.sellerRelation || "",
     tribalStatus: w.tribalStatus || "",
     leaseMonths: w.leaseMonths || "",
+    farmerStatus: w.agri === "yes" ? "Yes" : w.agri === "no" ? "No" : "Not answered",
+    throughGpa: w.gpa === "yes" ? "Yes" : w.gpa === "no" ? "No" : "Not answered",
   };
 }
 

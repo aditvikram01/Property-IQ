@@ -290,7 +290,7 @@ export default function DecodeContract({ onNavigate }) {
           title: String((f && f.risk) || 'Risk'),
           body: String((f && f.why) || ''),
           quote: (quote || String((f && f.clauseRef) || '')).slice(0, 190),
-          source: f && f.legalBasis ? String(f.legalBasis) : 'Grounded in the clause library.',
+          source: f && f.legalBasis ? String(f.legalBasis) : 'No specific law cited. General drafting risk.',
           sourceNote: String((f && f.suggestion) || ''),
           fix: String((f && f.improvedClause) || ''),  // '' hides the "safer wording" details block
           start: idx,

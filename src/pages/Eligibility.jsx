@@ -264,7 +264,7 @@ export default function Eligibility({ onNavigate }) {
   const flags = rep
     ? (rep.findings || []).map((fd) => ({
         sev: (fd.severity || 'low').toLowerCase(), title: fd.title, body: fd.explanation,
-        source: fd.legalBasis || 'Grounded source', sourceNote: '', link: fd.source || '',
+        source: fd.legalBasis || 'General guidance', sourceNote: '', link: fd.source || '',
       }))
     : result
     ? [...(result.blockers || []), ...(result.notes || [])]
