@@ -36,7 +36,7 @@ jobs:
           # Repository secrets. India Kanoon is required, plus at least one AI key.
           INDIAN_KANOON_TOKEN: ${{ secrets.INDIAN_KANOON_TOKEN }}
           # Any of these secret names works for the OpenAI key.
-          OPENAI_API_KEYS: ${{ secrets.OPENAI_API_KEYS || secrets.OPENAI_API_KEY || secrets.OPENAI_KEY || secrets.OPENAIKEY }}
+          OPENAI_API_KEYS: ${{ secrets.OPENAI_API_KEYS || secrets.OPENAI_API_KEY || secrets.OPENAI_KEY || secrets.OPENAIKEY || secrets.OPEN_AI_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           GROQ_API_KEYS: ${{ secrets.GROQ_API_KEYS }}
         run: npm run refresh-db
