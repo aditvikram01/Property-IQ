@@ -99,7 +99,7 @@ It's deployed on **Vercel** (connected to GitHub — every push to `main` redepl
 
 A GitHub Action (`refresh-db.yml`) runs daily and publishes to `main` **without human review**:
 
-1. Searches India Kanoon for recent land-law judgments, using each state's High Court plus the Supreme Court and central laws, and scans a few legal news pages.
+1. Searches India Kanoon for recent land and property judgments (phrases are in `TOPICS` in `scripts/refresh-db.mjs`), using each state's High Court plus the Supreme Court and central laws, and scans a few legal news pages.
 2. Drops anything already judged. If nothing is new, it stops without calling the AI.
 3. One AI call compares the new material with all stored rules and proposes add, modify or remove.
 4. Each proposal must pass the checks in `lib/legalUpdates.js` and a second AI check against the source.

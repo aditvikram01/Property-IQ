@@ -24,11 +24,17 @@ const IK_TOKEN = (process.env.INDIAN_KANOON_TOKEN || "").trim();
 const IK_BASE = "https://api.indiankanoon.org";
 const DAY = 86400000;
 const WINDOW_DAYS = 10;  // documents can appear a few days after their date
-const MAX_PAGES = 2;     // Rs 0.50 per page returned, 10 results per page
 const MAX_CHANGES = 3;   // more than this in one day suggests the AI misread something
 
 // Search by topic, not by Act name, so laws we don't know about are found too.
-const TOPICS = ["agricultural land", "non-agriculturist", "land reforms", "ceiling on land", "land ceiling", "transfer of land", "tenancy and agricultural lands", "alienation of land"];
+// Broad phrases match far more judgments, so they get their own searches and can't
+// crowd out the land-law results. Bare "property" is left out on purpose: it is in
+// almost every civil judgment. Pages hold 10 results and cost Rs 0.50 each.
+const TOPICS = [
+  { name: "land law", pages: 2, phrases: ["agricultural land", "non-agriculturist", "land reforms", "ceiling on land", "land ceiling", "transfer of land", "tenancy and agricultural lands", "alienation of land"] },
+  { name: "property", pages: 1, phrases: ["purchase of land", "sale of land", "purchase of property", "sale of property", "purchase of immovable property", "transfer of immovable property", "restriction on transfer", "conversion of land", "eligible to purchase"] },
+];
+const PHRASES = TOPICS.flatMap((t) => t.phrases);
 const COURTS = { "Himachal Pradesh": "himachal_pradesh", Maharashtra: "bombay", Karnataka: "karnataka", Punjab: "punjab" };
 
 const today = new Date().toISOString().slice(0, 10);
@@ -38,12 +44,11 @@ const parseJson = (t) => JSON.parse(String(t).replace(/^\s*```(?:json)?/i, "").r
 
 // A High Court filter fixes the state even if the text never names it.
 function searches() {
-  const topics = TOPICS.map((t) => `"${t}"`).join(" ORR ");
   const from = `${since.getUTCDate()}-${since.getUTCMonth() + 1}-${since.getUTCFullYear()}`;
-  return [
-    ...Object.entries(COURTS).map(([state, court]) => ({ label: `${state} High Court`, q: `${topics} doctypes: ${court} fromdate: ${from}` })),
-    { label: "Supreme Court / central laws", q: `${topics} doctypes: supremecourt,laws fromdate: ${from}` },
-  ];
+  const places = [...Object.entries(COURTS).map(([state, court]) => [`${state} High Court`, court]), ["Supreme Court / central laws", "supremecourt,laws"]];
+  return TOPICS.flatMap(({ name, pages, phrases }) => places.map(([label, court]) => ({
+    label, name, pages, q: `${phrases.map((p) => `"${p}"`).join(" ORR ")} doctypes: ${court} fromdate: ${from}`,
+  })));
 }
 
 async function ik(path) {
@@ -55,10 +60,10 @@ async function ik(path) {
   return d;
 }
 
-async function searchKanoon({ label, q }) {
-  const d = await ik(`/search/?formInput=${encodeURIComponent(q)}&pagenum=0&maxpages=${MAX_PAGES}`);
+async function searchKanoon({ label, name, pages, q }) {
+  const d = await ik(`/search/?formInput=${encodeURIComponent(q)}&pagenum=0&maxpages=${pages}`);
   const docs = (d.docs || []).filter((x) => !x.publishdate || Date.parse(x.publishdate) >= since.getTime());
-  console.log(`[refresh] ${label}: ${docs.length} recent (matches: ${d.found ?? "?"})`);
+  console.log(`[refresh] ${label}, ${name}: ${docs.length} recent (matches: ${d.found ?? "?"})`);
   return docs.map((x) => {
     const url = `https://indiankanoon.org/doc/${x.tid}/`;
     return { key: url, url, tid: x.tid, label, text: `${stripHtml(x.title)} (${x.publishdate || "undated"}): ${stripHtml(x.headline).slice(0, 600)}` };
@@ -71,7 +76,7 @@ async function searchNews({ name, url }) {
     const r = await fetch(url, { headers: { "User-Agent": "PropertyIQ-refresh/1.0" }, signal: AbortSignal.timeout(20000) });
     if (!r.ok) return [];
     const page = stripHtml(await r.text());
-    return [...page.matchAll(new RegExp(TOPICS.join("|"), "gi"))].slice(0, 5).map((m) => {
+    return [...page.matchAll(new RegExp(PHRASES.join("|"), "gi"))].slice(0, 5).map((m) => {
       const text = page.slice(Math.max(0, m.index - 200), m.index + 300);
       return { key: `${url}#${page.slice(Math.max(0, m.index - 40), m.index + 60)}`, url, label: name, text };
     });
