@@ -97,11 +97,17 @@ It's deployed on **Vercel** (connected to GitHub — every push to `main` redepl
 
 ## Automatic legal updates
 
-Every night a GitHub Action (`refresh-db.yml`) searches India Kanoon and legal news for changes to each stored rule. Changes that pass the checks in `lib/legalUpdates.js` are committed to `main` **without human review**, and the site redeploys. The original rule text is kept; updates are added next to it with their source and the supporting quote.
+A GitHub Action (`refresh-db.yml`) runs daily and publishes to `main` **without human review**:
 
-It needs these GitHub **repository secrets** (Settings → Secrets and variables → Actions): `INDIAN_KANOON_TOKEN`, plus at least one of `OPENAI_API_KEYS`, `GEMINI_API_KEYS` or `GROQ_API_KEYS`. Vercel's variables are separate and aren't shared with it.
+1. Searches India Kanoon for recent land-law judgments, using each state's High Court plus the Supreme Court and central laws, and scans a few legal news pages.
+2. Drops anything already judged. If nothing is new, it stops without calling the AI.
+3. One AI call compares the new material with all stored rules and proposes add, modify or remove.
+4. Each proposal must pass the checks in `lib/legalUpdates.js` and a second AI check against the source.
+5. Accepted changes are committed and the site redeploys. Old versions are kept in `archived_rules`.
 
-To withdraw a bad update, set `"disabled": true` on it in `lib/ragDatabase.js`. Deleting it could let the next run add it back.
+It needs these GitHub **repository secrets**: `INDIAN_KANOON_TOKEN`, plus at least one of `OPENAI_API_KEYS`, `GEMINI_API_KEYS` or `GROQ_API_KEYS`. Vercel's variables are separate and aren't shared with it.
+
+To undo a change, revert its commit. The offline rule engine (`src/lib/eligibilityReport.js`) and stamp duty rates are not updated by this job.
 
 ---
 
