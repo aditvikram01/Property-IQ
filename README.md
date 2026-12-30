@@ -95,6 +95,16 @@ It's deployed on **Vercel** (connected to GitHub — every push to `main` redepl
 
 ---
 
+## Automatic legal updates
+
+Every night a GitHub Action (`refresh-db.yml`) searches India Kanoon and legal news for changes to each stored rule. Changes that pass the checks in `lib/legalUpdates.js` are committed to `main` **without human review**, and the site redeploys. The original rule text is kept; updates are added next to it with their source and the supporting quote.
+
+It needs these GitHub **repository secrets** (Settings → Secrets and variables → Actions): `INDIAN_KANOON_TOKEN`, plus at least one of `OPENAI_API_KEYS`, `GEMINI_API_KEYS` or `GROQ_API_KEYS`. Vercel's variables are separate and aren't shared with it.
+
+To withdraw a bad update, set `"disabled": true` on it in `lib/ragDatabase.js`. Deleting it could let the next run add it back.
+
+---
+
 ## Coverage & disclaimer
 
 Covers **Himachal Pradesh, Maharashtra, Karnataka, and Punjab**, for **sale deeds and rent agreements**, with law as of **June 2026**.
