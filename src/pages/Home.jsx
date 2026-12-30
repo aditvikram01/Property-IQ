@@ -46,34 +46,34 @@ const DATA = {
   hp: {
     name: 'Himachal Pradesh', mapName: 'Himachal Pradesh', native: 'हिमाचल प्रदेश', nativeFont: DEV,
     abbr: 'HP', accent: '#2f5d44', tint: '#e7eee9', mapTint: '#cddfd3', shape: 'triangle',
-    duty: '6% male · 4% female', reg: '2%', record: 'Jamabandi', portal: 'himbhoomilmk.nic.in',
+    duty: '6–8% · women 4% to ₹1 crore', reg: '2%', record: 'Jamabandi', portal: 'himbhoomilmk.nic.in',
     unit: 'Bigha, Biswa, Kanal', lang: 'हिन्दी · English', langFont: DEV, sro: '143 offices',
     verdict: 'Himachal applies additional conditions to buyers from outside the state.',
-    body: 'Nothing here rules your purchase out, but two conditions are worth settling before you commit. Both are checked first in the eligibility report, and each flag names the section it comes from.',
+    body: 'The first condition can stop a purchase completely, so settle it before you pay anything. It is checked first in the eligibility report, which names the section it comes from.',
     checks: [
-      'Agricultural land: prior State Government permission is required for a non-agriculturist, under s.118 of the HP Tenancy & Land Reforms Act 1972.',
-      'A buyer who is not an HP resident is charged 12% stamp duty plus 2% registration, rather than the resident rate.',
+      'If you are not a farmer in Himachal, you need State Government permission to buy land under s.118 of the HP Tenancy & Land Reforms Act 1972. This includes many plots and houses, not only farmland.',
+      'A buyer who needs s.118 permission is charged 12% stamp duty plus 2% registration, instead of the usual rate.',
       'Ownership is proved by the Jamabandi record, available on himbhoomilmk.nic.in.',
     ],
   },
   mh: {
     name: 'Maharashtra', mapName: 'Maharashtra', native: 'महाराष्ट्र', nativeFont: DEV,
     abbr: 'MH', accent: '#33302b', tint: '#e9e6df', mapTint: '#d7d3c8', shape: 'diamond',
-    duty: '6% male · 5% female (Mumbai MC)', reg: '1%, capped ₹30,000', record: '7/12 Extract (Saat-Baara)',
+    duty: '6% · women 5% (Mumbai, with cess)', reg: '1%, capped ₹30,000', record: '7/12 Extract (Saat-Baara)',
     portal: 'mahabhulekh.maharashtra.gov.in', unit: 'Guntha, Are, Hectare',
     lang: 'मराठी · English', langFont: DEV, sro: '504 offices',
     verdict: 'Maharashtra registers tenancy differently from most other states.',
     body: 'The rules here are workable, but one common assumption does not hold, and the taxable value may not be the price you agreed. Both are flagged with their source in the eligibility report.',
     checks: [
       'A Leave & License agreement must be registered regardless of duration, under s.55 of the Maharashtra Rent Control Act — the eleven-month practice used elsewhere does not apply.',
-      'Stamp duty on a Leave & License is 0.25% of total rent plus deposit.',
+      'Farmland outside municipal or planned areas can be sold only to a farmer, unless the Collector permits it (s.63, Tenancy and Agricultural Lands Act 1948).',
       'A sale deed is assessed on the Ready Reckoner rate, which may exceed your agreed consideration.',
     ],
   },
   ka: {
     name: 'Karnataka', mapName: 'Karnataka', native: 'ಕರ್ನಾಟಕ', nativeFont: KAN,
     abbr: 'KA', accent: '#8f3a24', tint: '#f2e8e3', mapTint: '#e8cec3', shape: 'square',
-    duty: '5% — no gender concession', reg: '1% + 0.1% cess', record: 'RTC / Pahani',
+    duty: '5% — no gender concession', reg: '2% + about 0.6% cess', record: 'RTC / Pahani',
     portal: 'kaveri.karnataka.gov.in', unit: 'Gunta, Cent, Acre',
     lang: 'ಕನ್ನಡ · English', langFont: KAN, sro: '169 offices',
     verdict: 'Two assumptions carried from northern states do not hold in Karnataka.',
@@ -81,7 +81,7 @@ const DATA = {
     checks: [
       'There is no gender concession in Karnataka: 5% applies to all buyers, under the state\u2019s own Stamp Act of 1957.',
       'Deeds are accepted in English or Kannada only, so a Hindi or Punjabi draft will need to be redrawn.',
-      'Physical stamp paper was discontinued in 2002; e-stamping is the only route. Rural property at or below ₹45 lakh is charged at 3%.',
+      'Physical stamp paper was discontinued in 2002; e-stamping is the only route. The registration fee doubled to 2% in August 2025.',
     ],
   },
   pb: {
@@ -91,10 +91,10 @@ const DATA = {
     portal: 'igrpunjab.gov.in', unit: 'Kanal, Marla, Acre',
     lang: 'ਪੰਜਾਬੀ · English', langFont: GUR, sro: '82 offices',
     verdict: 'Punjab carries the highest urban rate of the four states covered.',
-    body: 'The cost is the main thing to plan for, and one citation is worth checking in any draft you are handed — the rent act most drafts name is not the one in force. The eligibility report sets out both against their source.',
+    body: 'The cost is the main thing to plan for, and one citation is worth checking in any rent agreement you are handed, because many still name a repealed law. The eligibility report sets out both against their source.',
     checks: [
-      'An urban sale deed is charged at 7% for a male buyer and 5% for a female buyer, with a 1% Social Infrastructure Cess in some areas; rural rates are 5% and 3%.',
-      'Tenancy runs under the East Punjab Urban Rent Restriction Act 1949, which is in force. The Punjab Rent Act 1995 was passed but never notified, and we flag a draft that cites it.',
+      'An urban sale deed is charged at 7% for a male buyer and 5% for a female buyer, with a 1% cess in some areas. Published sources disagree, so confirm the rate with the Sub-Registrar.',
+      'Town rentals made since 30 November 2013 fall under the Punjab Rent Act 1995 and must be registered, with some exemptions such as newer buildings. The 1949 Act is repealed.',
       'Ownership is proved by the Jamabandi or Fard record, available on igrpunjab.gov.in.',
     ],
   },
@@ -458,7 +458,7 @@ export default function Home({ onNavigate }) {
                   </div>
                 ))}
                 <p style={{ fontSize: 12.5, lineHeight: 1.6, color: INK_60, margin: '16px 0 0' }}>
-                  Stamp duty is levied by the state where the property is located — Indian Stamp Act, s.19. Your home state&rsquo;s rate does not travel with you.
+                  Stamp duty is levied by the state where the property is located. Your home state&rsquo;s rate does not travel with you.
                 </p>
               </div>
             </div>

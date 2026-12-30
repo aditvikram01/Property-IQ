@@ -6,36 +6,44 @@
 // buildLocalEligibilityReport(form). `toEligibilityForm` maps the wizard's
 // state to the exact 16-field `form` the agent + rule engine expect.
 
-import { STAMP_DUTY, PROPERTY_ID_HIERARCHY, READY_RECKONER_INFO } from "../data/constants.js";
-import { PROPERTY_LAW_DB } from "../data/propertyLawDatabase.js";
+import { PROPERTY_ID_HIERARCHY, READY_RECKONER_INFO } from "../data/constants.js";
+import { STAMP_DUTY, dutyRate, quoteDuty } from "../data/stampDuty.js";
+import { profileOf, rulesFor, centralLawsFor, definitionsFor, checksFor } from "../../lib/lawLookup.js";
 
 const toStateKey = (state) => state?.toUpperCase();
 const isAgriProperty = (form) => form.propType === "Agricultural";
 const isRentLike = (type) => type?.includes("Rent") || type?.includes("Lease");
 const isSaleLike = (type) => type?.includes("Sale") || type?.includes("Gift") || type?.includes("Exchange");
-function dbRows(sheet, state) {
-  const rows = PROPERTY_LAW_DB[sheet] || [];
-  if (!state) return rows;
-  const key = toStateKey(state);
-  return rows.filter((r) => r.State === key || r.State === "ALL STATES" || r["State / Scope"] === key || r["State / Scope"] === "ALL");
+const WITHIN = "Within municipal / notified limits";
+const OUTSIDE = "Outside municipal / rural limits";
+const IK = (id) => `https://indiankanoon.org/doc/${id}/`;
+
+// A company, bank or trust cannot be a farmer, whatever the form says.
+const isRecordedFarmer = (form) => form.farmerStatus === "Yes" && (!form.buyingCapacity || form.buyingCapacity === "Individual");
+const isLocal = (form) => form.residency !== "Outsider (resident of another state)";
+
+// HP Section 118 covers every kind of land, not only farmland. It leaves out
+// built-up property in a municipal area, and a rental of a building.
+function hp118Applies(form) {
+  if (form.propertyState !== "Himachal Pradesh" || form.buyingCapacity === "Government / PSU") return false;
+  if (form.txnType?.includes("Gift") && form.sellerRelation && form.sellerRelation !== "Not a blood relative") return false;
+  if (isAgriProperty(form)) return !(isRentLike(form.txnType) && form.municipalStatus === WITHIN);
+  return !isRentLike(form.txnType) && form.municipalStatus !== WITHIN;
 }
+const needsHp118 = (form) => hp118Applies(form) && !(isRecordedFarmer(form) && isLocal(form));
 
 function getStampQuote(form) {
   const val = parseInt(form.value, 10) || 0;
-  const rateData = STAMP_DUTY[form.propertyState]?.[form.txnType]?.[form.area];
-  if (!val || !rateData) return null;
-  const genderKey = form.gender === "Female" ? "female" : form.gender === "Joint (Male + Female)" ? "joint" : "male";
-  const stampRate = rateData[genderKey] || 0;
-  const regRate = rateData.regFee || 0;
-  const cessRate = rateData.cess || 0;
-  const stamp = Math.round(val * stampRate / 100);
-  const registration = Math.round(val * regRate / 100);
-  const cess = Math.round(val * cessRate / 100);
+  const entry = STAMP_DUTY[form.propertyState]?.[form.txnType]?.[form.area];
+  if (!val || !entry) return null;
+  const buyer = form.gender === "Female" ? "female" : form.gender === "Joint (Male + Female)" ? "joint" : "male";
+  const permissionRate = needsHp118(form) && !isRentLike(form.txnType);
+  const q = quoteDuty(entry, buyer, val, permissionRate ? 12 : dutyRate(entry, buyer, val));
   return {
-    stampRate, regRate, cessRate, stamp, registration, cess,
-    total: stamp + registration + cess,
-    totalRate: stampRate + regRate + cessRate,
-    notes: rateData.notes,
+    stampRate: q.rate, regRate: entry.regFee, cessRate: entry.cess,
+    stamp: q.duty, registration: q.reg, cess: q.cess, total: q.total,
+    totalRate: q.rate + entry.regFee + entry.cess,
+    notes: entry.notes,
   };
 }
 
@@ -98,41 +106,42 @@ function verdictHeadline(code, level, form) {
   const ps = form.propertyState;
   switch (code) {
     case "HP118":
-      if (level !== "CRITICAL") return "This land may be off limits to you. Confirm whether it is inside municipal limits first, because outsiders and non-farmers generally cannot buy farmland outside them.";
-      return `You probably cannot complete this purchase as planned. ${ps} blocks the sale of agricultural land to non-agriculturists and outsiders — the only legal route, State Government permission, is slow and rarely granted for lifestyle use.`;
+      return level === "CRITICAL"
+        ? "You probably cannot complete this as planned. Himachal Pradesh does not let people who are not farmers in the state take this land without State Government permission."
+        : "Stop and check one thing first. Himachal Pradesh restricts who can buy land, including many plots and houses, and you may need State Government permission.";
     case "MH63":
-      if (level !== "CRITICAL") return "This land may be off limits to you. Confirm whether it is inside municipal limits first, because non-farmers generally cannot buy farmland outside them.";
-      return `This purchase is on hold. ${ps} bars non-farmers from buying agricultural land outside municipal limits until you prove agriculturist status or the land is lawfully converted.`;
+      if (level !== "CRITICAL") return "This land may be off limits to you. Confirm whether it is inside municipal limits first, because non-farmers generally cannot take farmland outside them.";
+      return "This is on hold. Maharashtra does not let non-farmers buy or lease farmland outside municipal and planned areas without the Collector's permission.";
+    case "KA5":
+      return "This lease is not allowed. Karnataka does not let farmland be leased to anyone, except in a few special cases.";
     case "FEMA":
-      return "As an NRI / OCI you cannot buy agricultural land in India. Residential and commercial property is fine — farmland, farmhouses and plantations need RBI permission that is almost never given.";
+      return "As an NRI / OCI you cannot buy agricultural land in India. Residential and commercial property is fine — farmland, farmhouses and plantations need specific RBI permission.";
     case "MINOR":
       return "This purchase cannot be made in the buyer's own name. A person under 18 cannot legally enter a contract — it has to run through a lawful guardian.";
-    case "LEASE_REG":
-      return `This lease has to be registered. ${ps} does not accept the 11-month shortcut, and an unregistered agreement leaves you legally exposed.`;
+    case "MH55":
+      return `This agreement has to be registered. The 11-month shortcut does not work in ${ps}.`;
     default:
       if (level === "CRITICAL") return "There is a serious blocker on this transaction. Read the reason below carefully before you pay any money.";
       if (level === "HIGH") return "This transaction carries a high risk that you should clear before you proceed.";
       if (level === "MEDIUM") return "No outright blocker — but this transaction has conditions you need to clear first, listed below.";
-      return "This looks workable based on what you entered. No hard blocker came up — your job now is diligence: title, encumbrance, valuation and the latest local circulars.";
+      return "This looks workable based on what you entered. Nothing we check bars it. Now verify the property itself, using the points below.";
   }
 }
 
 function buildLocalEligibilityReport(form) {
-  const definitions = dbRows("Definitions & Eligibility", form.propertyState);
   const stampQuote = getStampQuote(form);
   const risks = [];
   const stateKey = toStateKey(form.propertyState);
   const buyerIsNri = form.buyerType === "NRI / OCI";
   const agri = isAgriProperty(form);
   // "Unsure" or blank must not read as safe: only a clear "within limits" does.
-  const outsideMunicipal = form.municipalStatus !== "Within municipal / notified limits";
-  const landLevel = form.municipalStatus === "Outside municipal / rural limits" ? "CRITICAL" : "HIGH";
-  // The farmland purchase bans cover sales, and leases over 5 years, not ordinary rentals.
-  const acquires = !isRentLike(form.txnType) || Number(form.leaseMonths) > 60;
-  const isConverted = form.landUseStatus === "Converted to non-agricultural use";
-  const isOutsider = form.residency === "Outsider (resident of another state)";
-  const isFarmer = form.farmerStatus === "Yes";
-  const isRelative = form.sellerRelation && form.sellerRelation !== "Not a blood relative";
+  const outsideMunicipal = form.municipalStatus !== WITHIN;
+  const landLevel = form.municipalStatus === OUTSIDE ? "CRITICAL" : "HIGH";
+  const isRent = isRentLike(form.txnType);
+  // FEMA bars NRIs from acquiring farmland; an ordinary short lease is not an acquisition.
+  const acquires = !isRent || Number(form.leaseMonths) > 60;
+  const isOutsider = !isLocal(form);
+  const isFarmer = isRecordedFarmer(form);
   const age = parseInt(form.age, 10) || 0;
 
   if (age && age < 18) {
@@ -141,7 +150,7 @@ function buildLocalEligibilityReport(form) {
       "Buyer is a minor and cannot contract",
       "A person under 18 cannot enter into a valid property contract in their own name. The purchase must be made through a lawful natural or legal guardian, with court permission where the law requires it.",
       "Indian Contract Act, 1872, Section 11",
-      { code: "MINOR", lawLink: "https://www.indiacode.nic.in/show-data?actid=AC_CEN_3_20_00035_187209_1523268996428&sectionId=38614&sectionno=11&orderno=11", options: [
+      { code: "MINOR", lawLink: "https://indiankanoon.org/search/?formInput=Indian+Contract+Act+section+11+who+are+competent+to+contract", options: [
         { icon: "check", title: "Buy through a lawful guardian", desc: "A natural or court-appointed guardian can hold the property for the minor, with court permission where required." },
         { icon: "clock", title: "Wait until the buyer turns 18", desc: "Once a major, the buyer can contract in their own name with no guardian needed." },
       ] }
@@ -153,8 +162,8 @@ function buildLocalEligibilityReport(form) {
       "CRITICAL",
       "NRI/OCI agricultural land purchase is blocked by FEMA",
       "NRIs/OCIs can generally buy residential or commercial property, but agricultural land, farmhouses, and plantation property need specific RBI permission. Treat this as blocked until a FEMA specialist confirms a permitted route.",
-      "FEMA 1999 + RBI Master Direction",
-      { code: "FEMA", lawLink: "https://www.indiacode.nic.in/handle/123456789/1988", options: [
+      "Foreign Exchange Management (Non-debt Instruments) Rules, 2019, Rule 24",
+      { code: "FEMA", lawLink: "https://www.rbi.org.in/scripts/FS_FAQs.aspx?Id=117", options: [
         { icon: "swap", title: "Buy residential or commercial instead", desc: "FEMA freely allows NRIs/OCIs to buy these — only farmland, farmhouses and plantations are barred." },
         { icon: "doc", title: "Seek specific RBI permission", desc: "A dedicated RBI approval route exists but is rarely granted; a FEMA specialist should advise." },
         { icon: "check", title: "Let a resident family member acquire it", desc: "Only with proper legal advice — structuring this wrongly can itself breach FEMA." },
@@ -162,39 +171,63 @@ function buildLocalEligibilityReport(form) {
     ));
   }
 
-  if (agri && acquires && stateKey === "HIMACHAL PRADESH" && (isOutsider || !isFarmer) && outsideMunicipal && !isConverted) {
+  if (needsHp118(form)) {
+    const farmland = agri && outsideMunicipal;
     risks.push(makeRisk(
-      landLevel,
-      "Section 118 permission is required before purchase",
-      "HP restricts transfer of agricultural land to non-agriculturists and outsiders. Permission runs through the Deputy Commissioner and State Government, commonly takes 6-12 months, and carries a high rejection risk for lifestyle / weekend-retreat use.",
+      farmland ? landLevel : "HIGH",
+      isRent ? "You cannot take this land on lease without permission" : "You probably need State Government permission to buy this",
+      `${farmland
+        ? "Himachal Pradesh does not let people who are not farmers in the state take farmland by sale, lease, gift or power of attorney without permission."
+        : agri
+          ? "Only property that is already built up inside a municipal area is outside this rule, so open land in a town can still need permission."
+          : "This rule is not only about farmland. It also covers plots, houses, shops and factories outside municipal areas."} ${isFarmer && isOutsider ? "Farming in another state does not count. If you also farm your own land in Himachal, get proof of that from the Tehsildar. " : ""}A sale without permission is void, and the government can take the land and any building on it.`,
       "HP Tenancy and Land Reforms Act, 1972, Section 118",
-      { code: "HP118", lawLink: "https://www.indiacode.nic.in/handle/123456789/5723", options: [
-        { icon: "doc", title: "Apply for Section 118 permission", desc: "Runs through the Deputy Commissioner and State Government — 6 to 12 months, low odds for lifestyle use, and it can be revoked if the land is not used as stated." },
-        { icon: "check", title: "Qualify as an agriculturist in Himachal Pradesh", desc: "Owning farmland in another state does not count; HP looks for an actual cultivation record within HP." },
-        { icon: "swap", title: "Buy non-agricultural land instead", desc: "Section 118 does not apply to converted / non-agricultural land — usually the cleanest path to a yes." },
+      { code: "HP118", lawLink: IK(25505898), options: [
+        { icon: "doc", title: "Apply for Section 118 permission", desc: "Apply through the Deputy Commissioner before you pay. You must then use the land as permitted within 3 years, or it can go to the government." },
+        { icon: "swap", title: "Choose property that is exempt", desc: "A finished flat or house inside a municipal area, or one bought from HIMUDA or a Development Authority, does not need this permission." },
+        { icon: "check", title: "Prove you are a farmer in Himachal Pradesh", desc: "You need a Himachal land record showing you own and cultivate land there. Farmland in another state does not count." },
+      ] }
+    ));
+  } else if (hp118Applies(form)) {
+    risks.push(makeRisk(
+      "MEDIUM",
+      "You need to prove you are a farmer in Himachal Pradesh",
+      "As a recorded farmer you can usually go ahead without the special State permission, but only if your farming record is in Himachal Pradesh itself. Farmland in another state does not count. Get your Jamabandi and an agriculturist certificate ready before you pay.",
+      "HP Tenancy and Land Reforms Act, 1972, Sections 2 and 118",
+      { code: "HP118_PROOF", lawLink: IK(25505898) }
+    ));
+  } else if (stateKey === "HIMACHAL PRADESH" && !agri && !isRent && !(isFarmer && !isOutsider)) {
+    risks.push(makeRisk(
+      "MEDIUM",
+      "Make sure this is a finished building, not an open plot",
+      "Inside a municipal area, people who are not Himachal farmers can buy built-up property freely, but an empty plot may still need State Government permission. For a flat, ask the builder for written proof that buyers like you do not need it.",
+      "HP Tenancy and Land Reforms Act, 1972, Section 118",
+      { code: "HP118_BUILT", lawLink: IK(25505898) }
+    ));
+  }
+
+  if (agri && isRent && stateKey === "KARNATAKA") {
+    risks.push(makeRisk(
+      "CRITICAL",
+      "Farmland in Karnataka cannot be leased",
+      "Karnataka bans leasing farmland for any length of time, even to farmers. The few exceptions are land leased by serving soldiers and fish-farming leases in two coastal districts. The government can take the land if this rule is broken.",
+      "Karnataka Land Reforms Act, 1961, Section 5",
+      { code: "KA5", lawLink: IK(45093478), options: [
+        { icon: "swap", title: "Buy instead of leasing", desc: "Resident Indians can buy farmland in Karnataka without being farmers, within the limit on total holding." },
+        { icon: "check", title: "Ask an advocate about other arrangements", desc: "Get written advice before signing anything that works like a lease under another name." },
       ] }
     ));
   }
 
-  if (agri && acquires && stateKey === "HIMACHAL PRADESH" && isFarmer && !isOutsider && outsideMunicipal && !isConverted) {
-    risks.push(makeRisk(
-      "MEDIUM",
-      "You need to prove you are an agriculturist in Himachal Pradesh",
-      "As a recorded farmer you can usually buy without the special State permission, but only if your farming record is in Himachal Pradesh itself. Farmland in another state does not count. Get your revenue record and proof of cultivation ready before you pay.",
-      "HP Tenancy and Land Reforms Act, 1972, Sections 2 and 118",
-      { code: "HP118_PROOF", lawLink: "https://www.indiacode.nic.in/handle/123456789/5723" }
-    ));
-  }
-
-  if (agri && !isRentLike(form.txnType) && stateKey === "MAHARASHTRA" && isFarmer && outsideMunicipal && !isConverted) {
+  if (agri && stateKey === "MAHARASHTRA" && isFarmer && outsideMunicipal) {
     risks.push(makeRisk(
       isOutsider ? "HIGH" : "MEDIUM",
       "You need to prove your farmer status in Maharashtra",
       isOutsider
         ? "You told us you are a recorded farmer, but the usual proof is a Maharashtra 7/12 extract, which buyers from other states normally do not have. Confirm with the Tahsildar or an advocate that your proof will be accepted before you pay."
-        : "As a recorded farmer you can usually buy this land, but the Sub-Registrar will ask for proof. Keep your 7/12 extract and proof of cultivation ready.",
+        : "As a recorded farmer you can usually take this land, but the Sub-Registrar will ask for proof. Keep your 7/12 extract and proof of cultivation ready.",
       "Maharashtra Tenancy and Agricultural Lands Act, 1948, Sections 2 and 63",
-      { code: "MH63_PROOF", lawLink: "https://www.indiacode.nic.in/handle/123456789/19824" }
+      { code: "MH63_PROOF", lawLink: "https://indiankanoon.org/doc/103576036/" }
     ));
   }
 
@@ -211,33 +244,46 @@ function buildLocalEligibilityReport(form) {
     ));
   }
 
-  if (agri && !isRentLike(form.txnType) && stateKey === "MAHARASHTRA" && outsideMunicipal && !isConverted && !isFarmer) {
+  if (agri && stateKey === "MAHARASHTRA" && outsideMunicipal && !isFarmer) {
     risks.push(makeRisk(
       landLevel,
-      "Maharashtra Section 63 agriculturist proof is missing",
-      "Agricultural land outside municipal limits generally requires the buyer to prove agriculturist (farmer) status. A non-farmer buyer should not proceed until this proof is documented or the land is lawfully converted.",
+      "Only a farmer can take this land without permission",
+      "In Maharashtra, farmland outside municipal and planned areas can be sold or leased only to a farmer or farm labourer, unless the Collector permits it. A deal without that permission is not valid.",
       "Maharashtra Tenancy and Agricultural Lands Act, 1948, Section 63",
-      { code: "MH63", lawLink: "https://www.indiacode.nic.in/handle/123456789/19824", options: [
+      { code: "MH63", lawLink: "https://indiankanoon.org/doc/103576036/", options: [
         { icon: "check", title: "Prove agriculturist (farmer) status", desc: "Show a 7/12 extract or cultivation record establishing that you are a farmer." },
-        { icon: "swap", title: "Buy converted (NA) land or land inside municipal limits", desc: "Section 63 targets agricultural land outside municipal limits; converted plots are not restricted the same way." },
-        { icon: "doc", title: "Seek Collector permission", desc: "In some cases the Collector can permit the purchase — ask an advocate whether your case qualifies." },
+        { icon: "swap", title: "Choose land the rule does not cover", desc: "Land inside municipal limits, or marked for non-farm use in a Regional Plan or Town Planning Scheme, is exempt. Get the zone certificate." },
+        { icon: "doc", title: "Seek Collector permission", desc: "The Collector can permit the deal in some cases. Apply before you pay, not after." },
       ] }
     ));
   }
 
-  if (form.txnType === "Rent Agreement" && (stateKey === "MAHARASHTRA" || Number(form.leaseMonths) > 11)) {
-    const level = stateKey === "MAHARASHTRA" ? "HIGH" : "MEDIUM";
+  // Rent-control registration rules cover buildings in towns, not farm leases.
+  if (isRent && !agri && stateKey === "MAHARASHTRA") {
     risks.push(makeRisk(
-      level,
-      stateKey === "MAHARASHTRA" ? "This rental agreement must be registered" : "Lease term triggers registration scrutiny",
-      stateKey === "MAHARASHTRA"
-        ? "Maharashtra leave and license agreements must be registered regardless of duration. Do not rely on the 11-month shortcut."
-        : "Leases exceeding one year are compulsorily registrable. For 12 months or more, plan SRO registration and correct stamp duty.",
-      stateKey === "MAHARASHTRA" ? "Maharashtra Rent Control Act, Section 55" : "Registration Act, 1908, Section 17",
-      { code: "LEASE_REG", lawLink: stateKey === "MAHARASHTRA" ? "https://www.indiacode.nic.in/handle/123456789/15817" : "https://www.indiacode.nic.in/show-data?actid=AC_CEN_18_43_00004_190816_1523340837338&orderno=18", options: [
-        { icon: "doc", title: "Register the agreement at the SRO", desc: "Mandatory here — budget the stamp duty and registration fee and present it within the deadline." },
-        { icon: "swap", title: "Keep the term to 11 months or less", desc: "Shorter tenancies avoid compulsory registration in most states — but NOT in Maharashtra." },
+      "HIGH",
+      "This rental agreement must be registered",
+      "In Maharashtra every rental or leave-and-licence agreement must be written and registered, however short it is. Registering it is the landlord's duty. Do not rely on the 11-month shortcut.",
+      "Maharashtra Rent Control Act, 1999, Section 55",
+      { code: "MH55", lawLink: IK(8402442), options: [
+        { icon: "doc", title: "Register the agreement", desc: "This can be done online or at the Sub-Registrar's office. Budget for the stamp duty and the registration fee." },
       ] }
+    ));
+  } else if (isRent && !agri && stateKey === "PUNJAB" && form.municipalStatus !== OUTSIDE) {
+    risks.push(makeRisk(
+      "MEDIUM",
+      "This rental agreement probably has to be registered",
+      "In towns in Punjab, rental agreements must be written and registered, however short they are. Some places are exempt, such as buildings in their first 15 years. An unregistered agreement may not be accepted in court.",
+      "Punjab Rent Act, 1995, Sections 3 and 4",
+      { code: "PB4", lawLink: IK(79741950) }
+    ));
+  } else if (isRent && Number(form.leaseMonths) > 11) {
+    risks.push(makeRisk(
+      "MEDIUM",
+      "A long lease has to be registered",
+      "A lease for more than one year must be registered at the Sub-Registrar's office, or it cannot be relied on in court. For 12 months or more, plan for registration and stamp duty.",
+      "Registration Act, 1908, Section 17",
+      { code: "LEASE_REG", lawLink: IK(561156) }
     ));
   }
 
@@ -253,27 +299,9 @@ function buildLocalEligibilityReport(form) {
   if (form.tribalStatus === "Tribal (Scheduled Tribe)") {
     risks.push(makeRisk(
       "MEDIUM",
-      "Scheduled-Tribe status affects transfer rules",
-      "ST classification can bring both concessions (reduced stamp duty in some states) and restrictions (transfer of tribal-held land is often restricted or needs special permission). Confirm whether the land is tribal-held and what permission applies.",
+      "Tribal land follows special rules",
+      "Land owned by a Scheduled Tribe person often cannot be sold without government permission, and special areas have extra rules. Ask the Tehsil or Collector's office which permission applies before you sign.",
       "State tribal land protection laws"
-    ));
-  }
-
-  if (isRelative && isSaleLike(form.txnType)) {
-    risks.push(makeRisk(
-      "LOW",
-      "You may qualify for a family-transfer concession",
-      "Transfers between close blood relatives (spouse, children, grandchildren) attract sharply reduced stamp duty in several states — for example a Maharashtra family gift of residential/agricultural property to a spouse or child can attract only nominal duty. Ask the SRO to apply the relative concession and carry relationship proof.",
-      "State stamp duty concession notifications"
-    ));
-  }
-
-  if (isFarmer && agri) {
-    risks.push(makeRisk(
-      "LOW",
-      "Recognised-farmer concessions may apply",
-      "Some states grant stamp duty relief to recognised farmers buying agricultural land (for example, purchases made with land-acquisition compensation within a fixed window). Verify the latest notification and carry your agriculturist/farmer proof.",
-      "State agriculturist concession rules"
     ));
   }
 
@@ -281,7 +309,7 @@ function buildLocalEligibilityReport(form) {
     risks.push(makeRisk(
       "LOW",
       "No female stamp-duty concession in Karnataka",
-      "Unlike HP, Maharashtra and Punjab, Karnataka does not offer a gender-based stamp duty concession. Do not budget for a female discount on this purchase.",
+      "Karnataka charges women the same stamp duty as everyone else. Do not budget for a discount.",
       "Karnataka Stamp Act, 1957"
     ));
   }
@@ -289,8 +317,8 @@ function buildLocalEligibilityReport(form) {
   if (!risks.length) {
     risks.push(makeRisk(
       "LOW",
-      "No hard blocker found from the local database",
-      "The transaction looks locally workable based on the entered facts.",
+      "No legal bar found",
+      "Nothing you entered points to a legal bar.",
       "Local eligibility database",
       { code: "CLEAR" }
     ));
@@ -328,15 +356,16 @@ function buildLocalEligibilityReport(form) {
     meterOn: top === "CRITICAL" ? 4 : top === "HIGH" ? 3 : top === "MEDIUM" ? 2 : 1,
   };
 
-  const glossary = definitions.slice(0, 2)
-    .map((r) => ({ term: r.Term, plain: r["How to Prove / Document Required"] || r["Why It Matters for Cross-State Buyers"] || "" }))
-    .filter((g) => g.term && g.plain);
+  const profile = profileOf(form);
+  const checks = checksFor(rulesFor(profile), centralLawsFor(profile), profile)
+    .map((c) => makeRisk("LOW", c.check_title, c.check_how, `${c.act}${c.section ? `, ${c.section}` : ""}`, { lawLink: c.source_url }));
+  const glossary = definitionsFor(profile).slice(0, 2).map((d) => ({ term: d.term, plain: d.definition }));
 
   return {
     top,
     verdict,
     blockers: blockerList,
-    notes: risks.filter((r) => (r.level === "MEDIUM" || r.level === "LOW") && r.code !== "CLEAR"),
+    notes: [...risks.filter((r) => (r.level === "MEDIUM" || r.level === "LOW") && r.code !== "CLEAR"), ...checks],
     options,
     stampQuote,
     valuationName: READY_RECKONER_INFO[form.propertyState]?.name,

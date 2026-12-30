@@ -7,9 +7,10 @@
 //   {tab === 'costs' && <CompareCosts onNavigate={setTab} />}
 //
 // Self-contained: fonts + keyframes injected by the component, inline styles
-// only. RATES mirrors src/data/constants.js STAMP_DUTY.
+// only. Rates come from src/data/stampDuty.js.
 
 import { useState, useCallback } from 'react';
+import { STAMP_DUTY, CONCESSIONS, dutyRate, quoteDuty } from '../data/stampDuty.js';
 
 /* ---------------------------------------------------------------- tokens */
 
@@ -41,82 +42,21 @@ const STYLE_CSS = `${FONT_CSS}
 .piq-cc input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; background:${GREEN}; border:2px solid ${PAPER_HI}; cursor:pointer; }`;
 
 const S = {
-  hp: { name: 'Himachal Pradesh', native: 'हिमाचल प्रदेश', nativeFont: DEV, accent: '#2f5d44', tint: '#e7eee9', shape: 'triangle', note: 'Non-HP residents are charged 12% duty with 2% registration on a sale deed — the rates here are the resident rates.' },
-  mh: { name: 'Maharashtra', native: 'महाराष्ट्र', nativeFont: DEV, accent: '#33302b', tint: '#e9e6df', shape: 'diamond', note: 'Registration fee is capped at ₹30,000. Metro cess of 1% applies in Mumbai, Thane, Navi Mumbai, Pune, PCMC and Nagpur.' },
-  ka: { name: 'Karnataka', native: 'ಕರ್ನಾಟಕ', nativeFont: KAN, accent: '#8f3a24', tint: '#f2e8e3', shape: 'square', note: 'No gender concession anywhere in the state. Rural property valued at or below ₹45 lakh drops to the 3% slab.' },
-  pb: { name: 'Punjab', native: 'ਪੰਜਾਬ', nativeFont: GUR, accent: '#9a7b2a', tint: '#f1ebdb', shape: 'circle', note: 'A 1% Social Infrastructure Cess applies in some areas. Rural rates run two points below urban.' },
+  hp: { name: 'Himachal Pradesh', native: 'हिमाचल प्रदेश', nativeFont: DEV, accent: '#2f5d44', tint: '#e7eee9', shape: 'triangle', note: 'Duty is 8% above ₹1 crore for women and above ₹40 lakh for others. Buyers who need Section 118 permission pay 12%, which is not included here.' },
+  mh: { name: 'Maharashtra', native: 'महाराष्ट्र', nativeFont: DEV, accent: '#33302b', tint: '#e9e6df', shape: 'diamond', note: 'The registration fee is capped at ₹30,000. The city totals include a 1% cess. Rural rates vary, so confirm them locally.' },
+  ka: { name: 'Karnataka', native: 'ಕರ್ನಾಟಕ', nativeFont: KAN, accent: '#8f3a24', tint: '#f2e8e3', shape: 'square', note: 'No discount for women. The registration fee has been 2% since August 2025. New flats bought from a builder for up to ₹45 lakh pay less duty than shown.' },
+  pb: { name: 'Punjab', native: 'ਪੰਜਾਬ', nativeFont: GUR, accent: '#9a7b2a', tint: '#f1ebdb', shape: 'circle', note: 'Published sources disagree on Punjab’s rates. Treat this as an estimate and confirm it with the Sub-Registrar.' },
 };
 const ORDER = ['hp', 'mh', 'ka', 'pb'];
 
-const RATES = {
-  hp: {
-    sale: { 'General / Urban': { male: 6, female: 4, joint: 5, reg: 2, cess: 0 }, Rural: { male: 6, female: 4, joint: 5, reg: 2, cess: 0 } },
-    rent: {
-      'General / Urban': { male: 0, female: 0, joint: 0, reg: 0, cess: 0, dutyFlatMax: 500, dutyFlatText: '₹100–500 stamp paper for a term of 11 months or less' },
-      Rural: { male: 0, female: 0, joint: 0, reg: 0, cess: 0, dutyFlatMax: 500, dutyFlatText: '₹100–500 stamp paper for a term of 11 months or less' },
-    },
-    gift: { 'General / Urban': { male: 5, female: 3, joint: 4, reg: 2, cess: 0 }, Rural: { male: 5, female: 3, joint: 4, reg: 2, cess: 0 } },
-  },
-  mh: {
-    sale: {
-      'Mumbai Municipal Corp': { male: 6, female: 5, joint: 6, reg: 1, cess: 1, regCap: 30000 },
-      'Pune / Nagpur / Other MC': { male: 5, female: 4, joint: 5, reg: 1, cess: 1, regCap: 30000 },
-      'Rural Maharashtra': { male: 5, female: 4, joint: 5, reg: 1, cess: 0, regCap: 30000 },
-    },
-    rent: {
-      'Mumbai Municipal Corp': { male: 0.25, female: 0.25, joint: 0.25, reg: 0, cess: 0, regFlat: 1000 },
-      'Pune / Nagpur / Other MC': { male: 0.25, female: 0.25, joint: 0.25, reg: 0, cess: 0, regFlat: 1000 },
-      'Rural Maharashtra': { male: 0.25, female: 0.25, joint: 0.25, reg: 0, cess: 0, regFlat: 500 },
-    },
-    gift: {
-      'Mumbai Municipal Corp': { male: 3, female: 2, joint: 3, reg: 1, cess: 0 },
-      'Pune / Nagpur / Other MC': { male: 3, female: 2, joint: 3, reg: 1, cess: 0 },
-      'Rural Maharashtra': { male: 3, female: 2, joint: 3, reg: 1, cess: 0 },
-    },
-  },
-  ka: {
-    sale: {
-      'Bangalore Urban (BBMP)': { male: 5, female: 5, joint: 5, reg: 1, cess: 0.1 },
-      'Other Urban': { male: 5, female: 5, joint: 5, reg: 1, cess: 0.1 },
-      'Rural (≤45L value)': { male: 3, female: 3, joint: 3, reg: 1, cess: 0.06 },
-    },
-    rent: {
-      'Bangalore Urban (BBMP)': { male: 1, female: 1, joint: 1, reg: 0, cess: 0, dutyCap: 500 },
-      'Other Urban': { male: 1, female: 1, joint: 1, reg: 0, cess: 0, dutyCap: 500 },
-      'Rural (≤45L value)': { male: 1, female: 1, joint: 1, reg: 0, cess: 0, dutyCap: 500 },
-    },
-    gift: {
-      'Bangalore Urban (BBMP)': { male: 5, female: 5, joint: 5, reg: 1, cess: 0.1 },
-      'Other Urban': { male: 5, female: 5, joint: 5, reg: 1, cess: 0.1 },
-      'Rural (≤45L value)': { male: 3, female: 3, joint: 3, reg: 1, cess: 0.06 },
-    },
-  },
-  pb: {
-    sale: { 'Urban (MC limits)': { male: 7, female: 5, joint: 6, reg: 1, cess: 1 }, Rural: { male: 5, female: 3, joint: 4, reg: 1, cess: 0 } },
-    rent: {
-      'Urban (MC limits)': { male: 0, female: 0, joint: 0, reg: 0, cess: 0, dutyFlatMax: 500, dutyFlatText: '₹100–500 stamp paper for a term of 11 months or less' },
-      Rural: { male: 0, female: 0, joint: 0, reg: 0, cess: 0, dutyFlatMax: 500, dutyFlatText: '₹100–500 stamp paper for a term of 11 months or less' },
-    },
-    gift: { 'Urban (MC limits)': { male: 6, female: 4, joint: 5, reg: 1, cess: 0 }, Rural: { male: 4, female: 2, joint: 3, reg: 1, cess: 0 } },
-  },
-};
+const TXN = { sale: 'Sale Deed (Property Purchase)', rent: 'Rent Agreement', gift: 'Gift Deed' };
+const ratesFor = (id, txn) => STAMP_DUTY[S[id].name][TXN[txn]];
 
 const TIER_MAP = {
   urban: { hp: 'General / Urban', mh: 'Mumbai Municipal Corp', ka: 'Bangalore Urban (BBMP)', pb: 'Urban (MC limits)' },
   metroLess: { hp: 'General / Urban', mh: 'Pune / Nagpur / Other MC', ka: 'Other Urban', pb: 'Urban (MC limits)' },
-  rural: { hp: 'Rural', mh: 'Rural Maharashtra', ka: 'Rural (≤45L value)', pb: 'Rural' },
+  rural: { hp: 'Rural', mh: 'Rural Maharashtra', ka: 'Rural', pb: 'Rural' },
 };
-
-const EXEMPTIONS = [
-  { state: 'hp', type: 'Female buyer', details: '4% stamp duty against 6% for a male buyer.', saving: '2% of property value' },
-  { state: 'hp', type: 'Family gift deed', details: 'Gift to a lineal descendant at the reduced 3–5% band.', saving: '1–3% of property value' },
-  { state: 'mh', type: 'Female buyer', details: '1% concession — 5% against 6% inside Mumbai Municipal Corporation.', saving: '1% of property value' },
-  { state: 'mh', type: 'Family gift deed', details: 'Agricultural or residential gift to a spouse, child or grandchild: ₹200 stamp duty.', saving: 'Up to 5–6% of property value' },
-  { state: 'ka', type: 'Rural property at or below ₹45 lakh', details: '3% stamp duty instead of 5%.', saving: '2% of property value' },
-  { state: 'ka', type: 'No gender concession', details: 'Karnataka grants no gender-based concession at any value.', saving: 'Nothing' },
-  { state: 'pb', type: 'Female buyer', details: '2% concession — 5% against 7% urban, 3% against 5% rural.', saving: '2% of property value' },
-  { state: 'pb', type: 'Rural property', details: 'Rural rates run below urban across every transaction type.', saving: '2% of property value' },
-];
 
 const NAV = [
   { key: 'home', label: 'Home' },
@@ -179,28 +119,10 @@ export default function CompareCosts({ onNavigate }) {
 
   const quote = (id) => {
     const cat = TIER_MAP[tier][id];
-    const r = (RATES[id][txn] || {})[cat];
-    if (!r) return null;
-    const dutyRate = r[gender];
-
-    // Fixed stamp-paper amounts and statutory caps, where the state uses them.
-    let duty, dutyFlat = false, dutyCapped = false;
-    if (r.dutyFlatMax) { duty = r.dutyFlatMax; dutyFlat = true; }
-    else {
-      duty = (value * dutyRate) / 100;
-      if (r.dutyCap && duty > r.dutyCap) { duty = r.dutyCap; dutyCapped = true; }
-    }
-
-    let reg, regFlat = false;
-    if (r.regFlat) { reg = r.regFlat; regFlat = true; }
-    else {
-      reg = (value * r.reg) / 100;
-      if (r.regCap && reg > r.regCap) reg = r.regCap;
-    }
-
-    const cess = (value * (r.cess || 0)) / 100;
-    return { cat, duty, reg, cess, total: duty + reg + cess, dutyRate, regRate: r.reg, cessRate: r.cess || 0,
-      dutyFlat, dutyFlatText: r.dutyFlatText, dutyCapped, dutyCap: r.dutyCap, regFlat };
+    const r = ratesFor(id, txn)[cat];
+    const d = quoteDuty(r, gender, value);
+    return { ...d, cat, dutyRate: d.rate, regRate: r.regFee, cessRate: r.cess,
+      dutyFlat: Boolean(r.dutyFlatMax), dutyFlatText: r.dutyFlatText, dutyCap: r.dutyCap, regFlat: Boolean(r.regFlat) };
   };
 
   const quotes = ORDER.map((id) => ({ id, ...S[id], q: quote(id) })).filter((x) => x.q);
@@ -262,7 +184,7 @@ export default function CompareCosts({ onNavigate }) {
         <div style={{ border: `1px solid ${INK}`, background: CARD, padding: '24px 26px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,230px),1fr))', gap: 24, alignItems: 'start' }}>
           <Pick
             label="Transaction" value={txn} onPick={setTxn} glyphs
-            options={[{ key: 'sale', label: 'Sale deed', shape: 'square' }, { key: 'rent', label: 'Rent / Leave & License', shape: 'circle' }, { key: 'gift', label: 'Gift deed', shape: 'diamond' }]}
+            options={[{ key: 'sale', label: 'Sale deed', shape: 'square' }, { key: 'rent', label: 'Rent / Leave & License', shape: 'circle' }, { key: 'gift', label: 'Gift (outside family)', shape: 'diamond' }]}
           />
           <Pick
             label="Registering in the name of" value={gender} onPick={setGender}
@@ -369,7 +291,7 @@ export default function CompareCosts({ onNavigate }) {
               </div>
             </div>
             <div style={{ fontSize: 13, lineHeight: 1.65, color: '#4a443b' }}>
-              <p style={{ margin: 0 }}>Stamp duty is levied by the state where the property is located — Indian Stamp Act, s.19 — and is charged on that state&rsquo;s published valuation, not necessarily on your agreed price.</p>
+              <p style={{ margin: 0 }}>Stamp duty is levied by the state where the property is located, not where you live. It is charged on your price or that state&rsquo;s published value, whichever is higher. These are estimates: confirm them with the Sub-Registrar before you pay.</p>
             </div>
           </div>
         </div>
@@ -385,7 +307,7 @@ export default function CompareCosts({ onNavigate }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,270px),1fr))', gap: 18, marginTop: 16 }}>
           {ORDER.map((id) => {
             const d = S[id];
-            const table = RATES[id][txn] || {};
+            const table = ratesFor(id, txn);
             const activeCat = TIER_MAP[tier][id];
             return (
               <div key={id} style={{ border: `1px solid ${RULE}`, borderTop: `3px solid ${d.accent}`, background: CARD, padding: '20px 20px 16px' }}>
@@ -396,10 +318,11 @@ export default function CompareCosts({ onNavigate }) {
                 <div style={{ marginTop: 12 }}>
                   {Object.keys(table).map((cat) => {
                     const r = table[cat];
+                    const pct = dutyRate(r, gender, value);
                     const rate = r.dutyFlatMax ? '₹100–500'
-                      : r.dutyCap ? `${r[gender]}%, max ${inr(r.dutyCap)}`
-                      : r.regFlat ? `${r[gender]}% + ${inr(r.regFlat)}`
-                      : `${r[gender]}% + ${r.reg}%`;
+                      : r.dutyCap ? `${pct}%, max ${inr(r.dutyCap)}`
+                      : r.regFlat ? `${pct}% + ${inr(r.regFlat)}`
+                      : `${pct}% + ${r.regFee}%${r.cess ? ` + ${r.cess}%` : ''}`;
                     const on = cat === activeCat;
                     return (
                       <div key={cat} style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '9px 0', borderTop: `1px solid ${RULE_2}` }}>
@@ -439,9 +362,10 @@ export default function CompareCosts({ onNavigate }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: 26, marginTop: 32 }}>
             {ORDER.map((id) => {
               const cat = TIER_MAP[tier][id];
-              const r = (RATES[id].sale || {})[cat] || {};
-              const top = Math.max(r.male || 0, r.female || 0, 1);
-              const delta = (r.male || 0) - (r.female || 0);
+              const entry = ratesFor(id, 'sale')[cat];
+              const r = { male: dutyRate(entry, 'male', value), female: dutyRate(entry, 'female', value) };
+              const top = Math.max(r.male, r.female, 1);
+              const delta = r.male - r.female;
               return (
                 <div key={id} style={{ borderTop: '1px solid rgba(234,229,215,.28)', paddingTop: 18 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
@@ -478,7 +402,7 @@ export default function CompareCosts({ onNavigate }) {
           <div style={{ flex: 1, height: 1, background: INK, minWidth: 20 }} />
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,290px),1fr))', gap: '0 40px', marginTop: 10 }}>
-          {EXEMPTIONS.map((e) => {
+          {CONCESSIONS.map((e) => {
             const d = S[e.state];
             return (
               <div key={`${e.state}-${e.type}`} style={{ display: 'grid', gridTemplateColumns: '26px minmax(0,1fr)', gap: 14, padding: '17px 0', borderBottom: `1px solid ${RULE}`, alignItems: 'start' }}>

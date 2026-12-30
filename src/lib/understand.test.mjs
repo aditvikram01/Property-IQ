@@ -45,7 +45,7 @@ test("groundingForText: Maharashtra L&L grounds on MRCA s.55 plus central truths
     "Leave and License at Pune, Maharashtra. The agreement need not be registered.",
   );
   assert.match(grounding, /Maharashtra Rent Control Act, 1999, Section 55/);
-  assert.match(grounding, /Indian Stamp Act, 1899, Section 19/); // stamp duty by property state
+  assert.match(grounding, /Indian Stamp Act, 1899, and State stamp laws/); // stamp duty by property state
   assert.match(grounding, /Registration Act, 1908, Section 17/);
 });
 

@@ -75,7 +75,7 @@ const S = {
     record: 'RTC / Pahani', portal: 'kaveri.karnataka.gov.in', valuation: 'Guidance Value', langs: 'English or Kannada only',
     hierarchy: ['District', 'Taluk', 'Hobli', 'Village', 'Survey No.'],
     units: ['Acre', 'Gunta', 'Sq. Meter', 'Sq. Feet', 'Hectare', 'Cent'],
-    areas: ['Bangalore Urban (BBMP)', 'Other Urban', 'Rural (≤45L value)'],
+    areas: ['Bangalore Urban (BBMP)', 'Other Urban', 'Rural'],
   },
   pb: {
     name: 'Punjab', native: 'ਪੰਜਾਬ', nativeFont: GUR, abbr: 'PB',
@@ -640,8 +640,8 @@ export default function Eligibility({ onNavigate }) {
                   <div style={{ ...labelCap, letterSpacing: '.16em' }}>What this changes in {dest ? dest.name : 'your destination state'}</div>
                   {dest && [
                     `${dest.name} records ownership in the ${dest.record}, published on ${dest.portal}.`,
-                    to === 'ka' ? 'Karnataka grants no concession for a female buyer — the rate is the same for everyone.' : 'A female buyer pays a reduced rate here; a joint registration falls between the two.',
-                    f.buyerType === 'NRI / OCI' ? 'As a non-resident you may acquire residential and commercial property, but not agricultural land.' : 'Whether you are a recorded agriculturist decides your position on farmland.',
+                    to === 'ka' ? 'Karnataka gives no discount to women buyers: the rate is the same for everyone.' : to === 'pb' ? 'A woman buyer is reported to pay a lower rate here, and joint buyers a rate in between.' : 'A woman buying alone pays a lower rate here. Joint buyers do not get the discount.',
+                    f.buyerType === 'NRI / OCI' ? 'As a non-resident you may acquire residential and commercial property, but not agricultural land.' : to === 'hp' ? 'Whether you are a recorded farmer in Himachal decides whether you can buy land here, including many building plots and houses.' : to === 'mh' ? 'Whether you are a recorded farmer decides whether you can buy farmland here.' : 'You do not need to be a farmer to buy farmland here, but there is a limit on how much you can hold.',
                   ].map((text, i) => (
                     <div key={i} style={{ display: 'grid', gridTemplateColumns: '24px minmax(0,1fr)', gap: 12, padding: '13px 0', borderTop: '1px solid #e0d8c4', alignItems: 'start' }}>
                       <svg viewBox="0 0 16 16" width="15" height="15" style={{ marginTop: 3 }} aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8" fill={dest.accent} opacity="0.85" /></svg>

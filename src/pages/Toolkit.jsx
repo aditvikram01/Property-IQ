@@ -10,6 +10,7 @@
 // only. Reference data mirrors src/data/constants.js.
 
 import { useState, useCallback } from 'react';
+import { CONCESSIONS } from '../data/stampDuty.js';
 
 /* ---------------------------------------------------------------- tokens */
 
@@ -48,11 +49,6 @@ const S = {
     jurisType: 'Registrar and DC concurrent within the district',
     jurisRule: 'The Registrar or Deputy Commissioner may register a document for their district, but every Sub-Registrar has a specific tehsil-based jurisdiction.',
     jurisTip: 'Go to the SRO covering the village or tehsil where the land actually sits.',
-    exempt: [
-      { type: 'Female buyer', details: '4% stamp duty against 6% for a male buyer.', saving: '2% of value' },
-      { type: 'Family gift deed', details: 'Gift to a lineal descendant at the reduced 3–5% band.', saving: '1–3% of value' },
-      { type: 'Government transactions', details: 'Exempt from stamp duty entirely.', saving: 'Full duty' },
-    ],
   },
   mh: {
     name: 'Maharashtra', native: 'महाराष्ट्र', nativeFont: DEV, accent: '#33302b', tint: '#e9e6df', shape: 'diamond',
@@ -64,12 +60,6 @@ const S = {
     jurisType: 'Concurrent within the city',
     jurisRule: 'Documents may be registered at any Sub-Registrar Office within the same city or district. Rural areas keep strict SRO jurisdiction.',
     jurisTip: 'In Mumbai or Pune any city SRO will do. Outside the municipal limits, go to the specific office.',
-    exempt: [
-      { type: 'Female buyer', details: '1% concession — 5% against 6% in Mumbai Municipal Corporation.', saving: '1% of value' },
-      { type: 'Family gift deed', details: 'Agricultural or residential gift to a spouse, child or grandchild: ₹200.', saving: 'Up to 5–6% of value' },
-      { type: 'SEZ agricultural transfer', details: 'Exemptions for transfers to an SEZ developer.', saving: 'Varies' },
-      { type: 'Government transactions', details: 'Exempt from stamp duty entirely.', saving: 'Full duty' },
-    ],
   },
   ka: {
     name: 'Karnataka', native: 'ಕರ್ನಾಟಕ', nativeFont: KAN, accent: '#8f3a24', tint: '#f2e8e3', shape: 'square',
@@ -81,11 +71,6 @@ const S = {
     jurisType: 'Mixed — Bengaluru concurrent, elsewhere strict',
     jurisRule: 'Bengaluru Urban has five registration districts, and any SRO within your district will register the document. Other districts keep strict SRO jurisdiction.',
     jurisTip: 'In Bengaluru, any SRO in your registration district works. Outside it, only the specific office.',
-    exempt: [
-      { type: 'Rural property at or below ₹45 lakh', details: '3% stamp duty instead of 5%.', saving: '2% of value' },
-      { type: 'No gender concession', details: 'Karnataka grants no gender-based concession at any value.', saving: 'Nothing' },
-      { type: 'Government transactions', details: 'Exempt from stamp duty entirely.', saving: 'Full duty' },
-    ],
   },
   pb: {
     name: 'Punjab', native: 'ਪੰਜਾਬ', nativeFont: GUR, accent: '#9a7b2a', tint: '#f1ebdb', shape: 'circle',
@@ -96,11 +81,6 @@ const S = {
     jurisType: 'Cross-jurisdiction, with conditions',
     jurisRule: 'Where a property falls within more than one registrar or sub-registrar jurisdiction, the document may be registered at any of them.',
     jurisTip: 'For a single-jurisdiction property, go to the specific SRO. For a property spanning two, you may choose.',
-    exempt: [
-      { type: 'Female buyer', details: '2% concession — 5% against 7% urban, 3% against 5% rural.', saving: '2% of value' },
-      { type: 'Rural property', details: 'Rural rates run below urban across every transaction type.', saving: '2% of value' },
-      { type: 'Government transactions', details: 'Exempt from stamp duty entirely.', saving: 'Full duty' },
-    ],
   },
 };
 const ORDER = ['hp', 'mh', 'ka', 'pb'];
@@ -472,7 +452,7 @@ export default function Toolkit({ onNavigate }) {
                     <span style={{ fontFamily: SERIF, fontSize: 17, fontWeight: 600 }}>{d.name}</span>
                   </div>
                   <div style={{ marginTop: 14 }}>
-                    {d.exempt.map((e) => (
+                    {CONCESSIONS.filter((e) => e.state === id).map((e) => (
                       <div key={e.type} style={{ padding: '13px 0', borderTop: `1px solid ${RULE_2}` }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
                           <span style={{ fontSize: 14, fontWeight: 600, color: INK, flex: 1 }}>{e.type}</span>

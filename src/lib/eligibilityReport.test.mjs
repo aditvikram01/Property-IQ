@@ -40,16 +40,16 @@ test("toEligibilityForm: no route → empty states and empty residency", () => {
   assert.equal(f.residency, "");
 });
 
-test("getStampQuote: Karnataka Bangalore sale matches STAMP_DUTY (5% + 1% reg + 0.1% cess)", () => {
+test("getStampQuote: Karnataka Bangalore sale matches STAMP_DUTY (5% + 2% reg + 0.6% cess)", () => {
   const q = getStampQuote(toEligibilityForm({
     from: "ka", to: "ka", txnType: "Sale Deed (Property Purchase)",
     area: "Bangalore Urban (BBMP)", gender: "Male", value: "10000000",
   }));
   assert.equal(q.stampRate, 5);
-  assert.equal(q.regRate, 1);
-  assert.equal(q.cessRate, 0.1);
+  assert.equal(q.regRate, 2);
+  assert.equal(q.cessRate, 0.6);
   assert.equal(q.stamp, 500000);
-  assert.equal(q.registration, 100000);
+  assert.equal(q.registration, 200000);
 });
 
 test("buildLocalEligibilityReport: MH→HP agricultural sale outside municipal flags HP Section 118 (CRITICAL)", () => {

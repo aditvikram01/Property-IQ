@@ -75,7 +75,7 @@ Live URL: **https://legal-ai-hackathon-gamma.vercel.app** (Vercel project `spunk
 - `src/lib/understand.js` — Decode prompts, language→script map, grounding assembler. (Imports `clauseLibrary.js` **with** `.js`.)
 - `src/lib/parseDocument.js` — Scribe.js client-side PDF parse (dynamic import) + paste path; `scribe-canvas-stub.js`/`node-stub.js` make it build for the browser.
 - `src/data/clauseLibrary.js` — 25 mined clauses (the analyzer's citable grounding; only real statutes + Suraj Lamp/Pioneer Urban).
-- `src/data/constants.js`, `legalKB.js`, `propertyLawDatabase.js` — KB / rule-engine / stamp-duty / tools data.
+- `src/data/constants.js`, `stampDuty.js` — tools data and stamp-duty rates. All law lives in `lib/ragDatabase.js`.
 - `server/index.js` — local backend agent (Node http, port 8787; env-only keys; `runAgent`; `SYSTEM` prompt; CORS; `fetch_url` allow-list).
 - `api/eligibility.js`, `api/health.js` — Vercel serverless mirrors (env-only keys).
 - **CI & tests (new this session):**

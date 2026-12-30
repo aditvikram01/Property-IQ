@@ -39,14 +39,14 @@ const STATE_TRUTHS = {
   ],
   PUNJAB: [
     {
-      source: "East Punjab Urban Rent Restriction Act, 1949",
-      rule: "Punjab residential tenancies are governed by the OPERATIVE East Punjab Urban Rent Restriction Act, 1949. The Punjab Rent Act, 1995 was passed but never notified into force — do NOT cite the 1995 Act as the governing law.",
+      source: "Punjab Rent Act, 1995, Sections 4 and 20",
+      rule: "Urban tenancies in Punjab made since 30 November 2013 are governed by the Punjab Rent Act, 1995, which repealed the East Punjab Urban Rent Restriction Act, 1949. The agreement must be written and registered, however short it is, and eviction is only on the grounds in the Act. Some premises are exempt, including buildings for their first 15 years. A new agreement that cites the 1949 Act is citing a repealed law.",
     },
   ],
   "HIMACHAL PRADESH": [
     {
       source: "HP Tenancy and Land Reforms Act, 1972, Section 118",
-      rule: "Himachal Pradesh blocks non-agriculturists from buying agricultural land without prior State Government permission under Section 118.",
+      rule: "Himachal Pradesh blocks people who are not farmers in the state from buying land without prior State Government permission under Section 118. This covers farmland and also building plots and houses, except a built-up area inside a municipal area.",
     },
   ],
 };
@@ -54,7 +54,7 @@ const STATE_TRUTHS = {
 // Central laws — always citable.
 const CENTRAL_TRUTHS = [
   {
-    source: "Indian Stamp Act, 1899, Section 19",
+    source: "Indian Stamp Act, 1899, and State stamp laws",
     rule: "Stamp duty is always levied by the State where the property is located — not the buyer's home State.",
   },
   {
@@ -154,7 +154,7 @@ function sharedRules(language, script) {
 
 CITATION RULE (critical): You may cite ONLY the legal sources provided in the LEGAL CONTEXT below (their "SOURCE" / "GOVERNING LAW" lines). If a point is not supported by any provided source, name NO statute, section, Act, or case for it — leave it ungrounded. Never invent or guess a citation. This is the most important rule.
 
-Preserve these facts if they come up: Karnataka has no gender concession on stamp duty; a Maharashtra Leave & License must be registered regardless of duration; Punjab residential tenancies run under the operative East Punjab Urban Rent Restriction Act 1949 (the 1995 Act was never notified — do not cite it as in force); HP Section 118 blocks non-agriculturists from agricultural land; stamp duty is always levied by the state where the property is located.`;
+Preserve these facts if they come up: Karnataka has no gender concession on stamp duty; a Maharashtra Leave & License must be registered regardless of duration; urban tenancies in Punjab made since 30 November 2013 run under the Punjab Rent Act 1995 (the 1949 Act is repealed) and must be registered unless exempt; HP Section 118 restricts non-farmers from buying land, not only farmland; stamp duty is always levied by the state where the property is located.`;
 }
 
 export const UNDERSTAND_SYSTEM = `You are a careful Indian property-law assistant that helps ordinary people understand contracts. You explain in plain language, never give legal advice, and never fabricate legal citations. You only cite the legal sources you are given.`;
