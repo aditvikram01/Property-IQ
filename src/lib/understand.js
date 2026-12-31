@@ -159,11 +159,21 @@ Preserve these facts if they come up: Karnataka has no gender concession on stam
 
 export const UNDERSTAND_SYSTEM = `You are a careful Indian property-law assistant that helps ordinary people understand contracts. You explain in plain language, never give legal advice, and never fabricate legal citations. You only cite the legal sources you are given.`;
 
+// Serious risks our own rules already found (lib/contractRules.js). The AI is told
+// about them so its explanation agrees with them and so it can translate them.
+function knownRisks(fixed) {
+  if (!fixed?.length) return "";
+  return `CONFIRMED SERIOUS RISKS: our own checks already found these in the contract. They are certain and "high". Never play them down or contradict them.
+${fixed.map((f) => `[${f.ruleId}] ${f.risk}. ${f.why} What to do: ${f.suggestion} Clause: "${f.clauseQuote}"`).join("\n")}
+
+`;
+}
+
 /**
  * Operation 1 — Explain. Returns a plain-language explanation as text/markdown,
  * entirely in the chosen language and script.
  */
-export function buildExplainPrompt({ text, language, script, grounding }) {
+export function buildExplainPrompt({ text, language, script, grounding, fixed = [] }) {
   return `${sharedRules(language, script)}
 
 TASK: Explain the following contract to a non-lawyer at about an 8th-grade reading level, entirely in ${language} (${script}). Cover:
@@ -173,7 +183,7 @@ TASK: Explain the following contract to a non-lawyer at about an 8th-grade readi
 
 Use short clearly-labelled sections or short paragraphs. Keep it readable, not a wall of text. Do not output JSON.
 
-LEGAL CONTEXT (the only sources you may cite; do not invent others):
+${knownRisks(fixed)}LEGAL CONTEXT (the only sources you may cite; do not invent others):
 """
 ${grounding}
 """
@@ -212,14 +222,14 @@ Many contracts are fair. An empty or short list is a good answer. If there are n
  * strings (summary, risk, why, suggestion) must be in the chosen language/script.
  * legalBasis MUST be null unless a provided source supports the finding.
  */
-export function buildRiskPrompt({ text, language, script, grounding }) {
+export function buildRiskPrompt({ text, language, script, grounding, fixed = [] }) {
   return `${sharedRules(language, script)}
 
 TASK: Analyze the following contract for legal risks and return ONLY a JSON object matching the required schema. Order findings by severity (high first).
 
 ${RISK_GUIDE}
 
-For each finding, fill the fields in this order:
+${knownRisks(fixed)}${fixed.length ? `Include one finding for each CONFIRMED SERIOUS RISK, with its id in "ruleId", its meaning unchanged, and stillARisk true. For your own findings set ruleId to "".\n\n` : ""}For each finding, fill the fields in this order:
 - crossCheck: before anything else, re-read the WHOLE contract and quote any other clause that already deals with this point, or say "nothing else covers it". Also say whether both sides have the same right.
 - stillARisk: true or false. It is false if the crossCheck shows the point is already dealt with, or is balanced, or is on the NOT A RISK list.
 - clauseRef: a short locator (clause number or a few words). May stay in the document's own language.
