@@ -184,6 +184,23 @@ ${text}
 """`;
 }
 
+// What counts as a risk, and how serious it is. Without this the model grades by feel.
+const RISK_GUIDE = `HOW TO FIND RISKS: Read every clause and judge it from the side of the weaker or less protected party (usually the tenant or licensee, or the buyer), but also report a serious risk to the other side. Report a finding only when one of these tests is met:
+1. AGAINST THE LAW: the clause breaks or tries to avoid a rule in the LEGAL CONTEXT.
+2. ONE-SIDED: it gives one side a right or power the other lacks, such as ending the agreement, changing the rent or entering the property without notice.
+3. MONEY AT STAKE: a party can lose a deposit, advance or property, or pay a heavy penalty, without a fair reason or limit.
+4. UNCLEAR: an amount, date, area, duty or condition is vague, blank or contradictory, so the two sides could read it differently.
+5. MISSING: something a contract of this type needs is absent.
+Common things to check in a rental: deposit amount, deductions and refund date; rent increases; lock-in and notice for both sides; entry by the owner; repairs; eviction; registration. In a sale: price and payment dates; clear title and loans on the property; possession date; what happens if either side backs out; refund of the advance; sale by power of attorney; registration.
+
+HOW TO USE THE CLAUSE ENTRIES in the LEGAL CONTEXT: "mandatory_clause" = should be present, so report it if it is missing or contradicted. "standard_clause" = the normal wording, so report a clause that is clearly worse for one side. "risky_clause" = a known problem, so report it if this contract has something similar. Skip an entry that does not fit this contract.
+
+RISK LEVELS: choose by the harm if the clause is used as written, not by how unusual it looks.
+- "high": it breaks a rule in the LEGAL CONTEXT, could make the document invalid or unusable in court, or could cost someone their home, title, or a large sum such as the whole deposit or advance. Examples: a deposit that is never refundable; avoiding registration that is compulsory; ownership passed only by power of attorney; eviction without notice.
+- "medium": it is unfair, one-sided or unclear and could cause a real dispute or a limited loss, but it can be fixed by negotiating. Examples: entry without notice; only one side may end the agreement early; no date for returning the deposit.
+- "low": a small gap or loose wording that is worth tidying and is unlikely to cause loss.
+If you are unsure between two levels, choose the higher one and say in "why" what makes it uncertain. Do not report ordinary, fair clauses as risks. If there are no real risks, return an empty findings list and say so in the summary.`;
+
 /**
  * Operation 2 — Analyze Risk. Returns JSON matching RISK_SCHEMA. All user-facing
  * strings (summary, risk, why, suggestion) must be in the chosen language/script.
@@ -192,12 +209,16 @@ ${text}
 export function buildRiskPrompt({ text, language, script, grounding }) {
   return `${sharedRules(language, script)}
 
-TASK: Analyze the following contract for legal risks and return ONLY a JSON object matching the required schema. Order findings by severity (high first). For each finding:
+TASK: Analyze the following contract for legal risks and return ONLY a JSON object matching the required schema. Order findings by severity (high first).
+
+${RISK_GUIDE}
+
+For each finding:
 - clauseRef: a short locator (clause number or a few words). May stay in the document's own language.
-- clauseQuote: a VERBATIM excerpt copied EXACTLY from the contract text below, 25 words maximum, in the document's ORIGINAL language and spelling (do not translate or paraphrase it — it will be matched against the source to highlight it). Prefer the single most-problematic sentence.
+- clauseQuote: a VERBATIM excerpt copied EXACTLY from the contract text below, 25 words maximum, in the document's ORIGINAL language and spelling (do not translate or paraphrase it — it will be matched against the source to highlight it). Prefer the single most-problematic sentence. For something MISSING from the contract, use an empty string "".
 - risk: a short title IN ${language} (${script}).
-- severity: one of "high", "medium", "low".
-- why: one or two plain sentences IN ${language} (${script}) explaining the risk.
+- severity: one of "high", "medium", "low", chosen by the RISK LEVELS above.
+- why: one or two plain sentences IN ${language} (${script}) explaining what could actually happen to the person because of this clause.
 - suggestion: what to do about it, IN ${language} (${script}).
 - improvedClause: a concrete safer REWRITE of this clause that the user could propose instead, written in the SAME language as the contract (usually English) so it is directly usable in the document. If the clause needs no rewrite, use an empty string "".
 - legalBasis: the exact statute + section string copied from a SOURCE/GOVERNING LAW line in the LEGAL CONTEXT, ONLY if that source supports this finding. Otherwise legalBasis MUST be null. Never invent a citation.
