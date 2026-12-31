@@ -67,6 +67,11 @@ test("buildRiskPrompt: enforces language, citation rule, JSON output, and embeds
   assert.match(p, /MY_CONTRACT_TEXT/);
 });
 
+test("buildRiskPrompt: says what a risk is, defines each level and explains the clause entries", () => {
+  const p = buildRiskPrompt({ text: "Some contract", language: "English", script: "Latin script", grounding: "G" });
+  for (const s of ["AGAINST THE LAW", "ONE-SIDED", "MONEY AT STAKE", "UNCLEAR", "MISSING", '- "high":', '- "medium":', '- "low":', "mandatory_clause", "standard_clause", "risky_clause"]) assert.ok(p.includes(s), s);
+});
+
 test("buildExplainPrompt: includes the language and contract, and forbids JSON", () => {
   const p = buildExplainPrompt({ text: "EXPLAIN_ME", language: "Kannada", script: "Kannada", grounding: "" });
   assert.match(p, /Kannada/);

@@ -124,7 +124,7 @@ export const CLAUSE_LIBRARY = [
     sample_text: "This Agreement of Leave and License shall be presented for registration by the Licensor within the time prescribed under the Registration Act, 1908. In accordance with Section 55 of the Maharashtra Rent Control Act, 1999, registration of this Agreement is mandatory, irrespective of its duration, and the responsibility to register and to bear stamp duty and registration fees lies with the Licensor.",
     governing_law: "Maharashtra Rent Control Act 1999, Section 55; Maharashtra Stamp Act 1958, Article 36A; Registration Act 1908",
     flag_type: "mandatory_clause",
-    notes: "Maharashtra is the ONLY state of the four where Leave & License registration is statutorily mandatory regardless of duration. Section 55(1) MRCA: 'every agreement... shall be in writing and shall be registered'. Section 55(2): in absence of registration, the tenant's contention about the terms is to be presumed true unless contrary is proved. Licensor (landlord) faces imprisonment up to 3 months or fine up to Rs.5,000 — never the licensee.",
+    notes: "Registration is mandatory regardless of duration. (Urban tenancies in Punjab made since 30 November 2013 also need it, under a different Act.) Section 55(1) MRCA: 'every agreement... shall be in writing and shall be registered'. Section 55(2): in absence of registration, the tenant's contention about the terms is to be presumed true unless contrary is proved. Licensor (landlord) faces imprisonment up to 3 months or fine up to Rs.5,000 — never the licensee.",
   },
   {
     clause_type: "security_deposit",
