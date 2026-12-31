@@ -199,7 +199,13 @@ RISK LEVELS: choose by the harm if the clause is used as written, not by how unu
 - "high": it breaks a rule in the LEGAL CONTEXT, could make the document invalid or unusable in court, or could cost someone their home, title, or a large sum such as the whole deposit or advance. Examples: a deposit that is never refundable; avoiding registration that is compulsory; ownership passed only by power of attorney; eviction without notice.
 - "medium": it is unfair, one-sided or unclear and could cause a real dispute or a limited loss, but it can be fixed by negotiating. Examples: entry without notice; only one side may end the agreement early; no date for returning the deposit.
 - "low": a small gap or loose wording that is worth tidying and is unlikely to cause loss.
-If you are unsure between two levels, choose the higher one and say in "why" what makes it uncertain. Do not report ordinary, fair clauses as risks. If there are no real risks, return an empty findings list and say so in the summary.`;
+If you are unsure between two levels, choose the higher one and say in "why" what makes it uncertain. 
+NOT A RISK, so never report these:
+- A right both sides have equally, such as "either party may end this agreement with one month's notice". That is balanced, not one-sided.
+- A deposit that is refundable, with a refund date and fair deductions.
+- A duty the contract already meets. If any clause says the agreement will be registered, it is NOT unregistered, however short the term is.
+- Costs shared equally, entry with reasonable notice, and other ordinary fair terms.
+Many contracts are fair. An empty or short list is a good answer. If there are no real risks, return an empty findings list and say so in the summary.`;
 
 /**
  * Operation 2 — Analyze Risk. Returns JSON matching RISK_SCHEMA. All user-facing
@@ -213,17 +219,19 @@ TASK: Analyze the following contract for legal risks and return ONLY a JSON obje
 
 ${RISK_GUIDE}
 
-For each finding:
+For each finding, fill the fields in this order:
+- crossCheck: before anything else, re-read the WHOLE contract and quote any other clause that already deals with this point, or say "nothing else covers it". Also say whether both sides have the same right.
+- stillARisk: true or false. It is false if the crossCheck shows the point is already dealt with, or is balanced, or is on the NOT A RISK list.
 - clauseRef: a short locator (clause number or a few words). May stay in the document's own language.
 - clauseQuote: a VERBATIM excerpt copied EXACTLY from the contract text below, 25 words maximum, in the document's ORIGINAL language and spelling (do not translate or paraphrase it — it will be matched against the source to highlight it). Prefer the single most-problematic sentence. For something MISSING from the contract, use an empty string "".
-- risk: a short title IN ${language} (${script}).
+- risk: a short title IN ${language} (${script}) that names the actual problem in this contract, such as "You can never get your deposit back". Never use the name of a test, such as "Money at stake" or "One-sided", as the title.
 - severity: one of "high", "medium", "low", chosen by the RISK LEVELS above.
 - why: one or two plain sentences IN ${language} (${script}) explaining what could actually happen to the person because of this clause.
 - suggestion: what to do about it, IN ${language} (${script}).
 - improvedClause: a concrete safer REWRITE of this clause that the user could propose instead, written in the SAME language as the contract (usually English) so it is directly usable in the document. If the clause needs no rewrite, use an empty string "".
 - legalBasis: the exact statute + section string copied from a SOURCE/GOVERNING LAW line in the LEGAL CONTEXT, ONLY if that source supports this finding. Otherwise legalBasis MUST be null. Never invent a citation.
 
-Also write a one-line "summary" IN ${language} (${script}) giving the overall risk picture.
+After the findings, write a one-line "summary" IN ${language} (${script}) giving the overall risk picture, based only on findings where stillARisk is true.
 
 LEGAL CONTEXT (the only sources you may cite; do not invent others):
 """
@@ -246,6 +254,8 @@ export const RISK_SCHEMA = {
       items: {
         type: "OBJECT",
         properties: {
+          crossCheck: { type: "STRING" },
+          stillARisk: { type: "BOOLEAN" },
           clauseRef: { type: "STRING" },
           clauseQuote: { type: "STRING" },
           risk: { type: "STRING" },
@@ -255,8 +265,8 @@ export const RISK_SCHEMA = {
           improvedClause: { type: "STRING" },
           legalBasis: { type: "STRING", nullable: true },
         },
-        required: ["clauseRef", "clauseQuote", "risk", "severity", "why", "suggestion", "improvedClause", "legalBasis"],
-        propertyOrdering: ["clauseRef", "clauseQuote", "risk", "severity", "why", "suggestion", "improvedClause", "legalBasis"],
+        required: ["crossCheck", "stillARisk", "clauseRef", "clauseQuote", "risk", "severity", "why", "suggestion", "improvedClause", "legalBasis"],
+        propertyOrdering: ["crossCheck", "stillARisk", "clauseRef", "clauseQuote", "risk", "severity", "why", "suggestion", "improvedClause", "legalBasis"],
       },
     },
   },
