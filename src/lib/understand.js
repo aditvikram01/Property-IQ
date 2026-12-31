@@ -160,7 +160,7 @@ Preserve these facts if they come up: Karnataka has no gender concession on stam
 export const UNDERSTAND_SYSTEM = `You are a careful Indian property-law assistant that helps ordinary people understand contracts. You explain in plain language, never give legal advice, and never fabricate legal citations. You only cite the legal sources you are given.`;
 
 // Serious risks our own rules already found (lib/contractRules.js). The AI is told
-// about them so its explanation agrees with them and so it can translate them.
+// about them so its explanation agrees with them.
 function knownRisks(fixed) {
   if (!fixed?.length) return "";
   return `CONFIRMED SERIOUS RISKS: our own checks already found these in the contract. They are certain and "high". Never play them down or contradict them.
@@ -229,7 +229,7 @@ TASK: Analyze the following contract for legal risks and return ONLY a JSON obje
 
 ${RISK_GUIDE}
 
-${knownRisks(fixed)}${fixed.length ? `Include one finding for each CONFIRMED SERIOUS RISK, with its id in "ruleId", its meaning unchanged, and stillARisk true. For your own findings set ruleId to "".\n\n` : ""}For each finding, fill the fields in this order:
+${knownRisks(fixed)}${fixed.length ? `The CONFIRMED SERIOUS RISKS are added to the report separately, so do not repeat them as findings. Do take them into account in the summary.\n\n` : ""}For each finding, fill the fields in this order:
 - crossCheck: before anything else, re-read the WHOLE contract and quote any other clause that already deals with this point, or say "nothing else covers it". Also say whether both sides have the same right.
 - stillARisk: true or false. It is false if the crossCheck shows the point is already dealt with, or is balanced, or is on the NOT A RISK list.
 - clauseRef: a short locator (clause number or a few words). May stay in the document's own language.

@@ -113,7 +113,7 @@ To undo a change, revert its commit. The offline rule engine (`src/lib/eligibili
 
 ## Contract checks
 
-The AI looks for risks in a contract, but five serious ones are also found by fixed rules in `lib/contractRules.js` and are always rated high: a deposit or an advance that is never refunded, eviction without notice, sale by power of attorney, and skipping compulsory registration. The rules read English only. Each one has fair look-alike clauses in `lib/contractRules.test.mjs`; add to both lists when changing a rule.
+The AI looks for risks in a contract, but five serious ones are also found by fixed rules in `lib/contractRules.js` and are always rated high: a deposit or an advance that is never refunded, eviction without notice, sale by power of attorney, and skipping compulsory registration. The rules read English contracts only; their results are translated in `lib/contractRulesText.js`. Each one has fair look-alike clauses in `lib/contractRules.test.mjs`; add to both lists when changing a rule.
 
 ---
 
