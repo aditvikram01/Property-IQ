@@ -41,7 +41,7 @@ const rent = {
 
 // A gift to someone outside the family is charged like a sale. Family gifts are cheaper
 // but the rules differ by state, so they are described in words, not calculated.
-// The daily refresh reports rate changes in the database; the numbers above are edited by hand.
+// The scheduled refresh reports rate changes in the database; the numbers above are edited by hand.
 const noticeFrom = (stored, state) => (stored[state]?.recent_changes || []).map((c) => `These rates may be out of date. A change was reported: ${c.change}`).join(" ");
 export const dutyNotice = (state) => noticeFrom(RAG_DB.stamp_duty, state);
 

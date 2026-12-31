@@ -1,12 +1,12 @@
 name: Refresh legal DB
 
-# Daily: checks for changes in the law and publishes the ones that pass the
+# Twice a week: checks for changes in the law and publishes the ones that pass the
 # automatic checks in lib/legalUpdates.js straight to main (no human review).
 # Vercel then redeploys. If nothing changed, nothing is committed.
 
 on:
   schedule:
-    - cron: "0 2 * * *" # 02:00 UTC daily
+    - cron: "0 2 * * 1,4" # Mondays and Thursdays, 02:00 UTC
   workflow_dispatch: {}
 
 permissions:

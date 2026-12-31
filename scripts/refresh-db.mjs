@@ -1,4 +1,4 @@
-// PropertyIQ — daily legal-DB refresh. Publishes automatically, no human review.
+// PropertyIQ — scheduled legal-DB refresh. Publishes automatically, no human review.
 //
 //   1. Search India Kanoon for RECENT property-law documents (see searches()).
 //   2. Drop anything already judged on an earlier run. Nothing new → stop, no AI call.
@@ -25,7 +25,7 @@ const IK_BASE = "https://api.indiankanoon.org";
 const DAY = 86400000;
 const WINDOW_DAYS = 10;  // documents can appear a few days after their date
 const BATCH = 60;       // sources per AI call, so a busy day still fits every provider
-const MAX_CHANGES = 5;   // more than this in one day suggests the AI misread something
+const MAX_CHANGES = 5;   // more than this in one run suggests the AI misread something
 
 // Search by topic, not by Act name, so laws we don't know about are found too.
 // Broad phrases match far more judgments, so they get their own searches and can't
